@@ -9,7 +9,7 @@ const MenuItem = require('../models/MenuItem');
 router.get('/metrics', async (req, res) => {
   try {
     const revenueAgg = await Order.aggregate([
-      // Aggregates revenue from orders that are paid or have active/completed fulfillment statuses
+
       { $match: { $or: [{ paymentStatus: 'Paid' }, { status: { $in: ['Preparing', 'Ready', 'Delivered', 'Completed'] } }] } },
       { $group: { _id: null, total: { $sum: '$totalAmount' } } }
     ]);
