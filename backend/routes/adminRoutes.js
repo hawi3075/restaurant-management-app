@@ -5,7 +5,7 @@ const User = require('../models/User');
 const Inventory = require('../models/Inventory');
 const MenuItem = require('../models/MenuItem');
 
-// GET /api/admin/metrics
+
 router.get('/metrics', async (req, res) => {
   try {
     const revenueAgg = await Order.aggregate([
