@@ -292,5 +292,4 @@ router.put('/address', async (req, res) => {
   }
 });
 
-// Always keep module.exports at the very bottom
 module.exports = router;
