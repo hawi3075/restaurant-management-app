@@ -214,7 +214,7 @@ router.post('/reset-password/:token', async (req, res) => {
   }
 });
 
-// --- GET USER PROFILE (GET /api/auth/profile) ---
+
 router.get('/profile', async (req, res) => {
   try {
     const headerEmail = req.header('x-user-email');
