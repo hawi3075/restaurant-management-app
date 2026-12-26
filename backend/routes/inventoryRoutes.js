@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Create inventory item
+
 router.post('/', async (req, res) => {
   try {
     const body = req.body;
