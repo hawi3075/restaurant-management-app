@@ -27,7 +27,7 @@ router.get('/metrics', async (req, res) => {
   }
 });
 
-// GET /api/admin/orders
+
 router.get('/orders', async (req, res) => {
   try {
     const orders = await Order.find({})
