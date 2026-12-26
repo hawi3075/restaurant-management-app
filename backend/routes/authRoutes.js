@@ -104,8 +104,6 @@ const handleRegister = async (req, res) => {
     return res.status(500).json({ message: 'Server error during registration.' });
   }
 };
-
-// Supporting both /signup and /register to prevent endpoint mismatches
 router.post('/signup', handleRegister);
 router.post('/register', handleRegister);
 
