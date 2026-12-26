@@ -145,7 +145,7 @@ router.post('/google', async (req, res) => {
   }
 });
 
-// --- FORGOT PASSWORD ENDPOINT (POST /api/auth/forgot-password) ---
+
 router.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body;
