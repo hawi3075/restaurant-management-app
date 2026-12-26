@@ -60,7 +60,6 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// --- REGISTER / SIGNUP ROUTE (POST /api/auth/signup & /api/auth/register) ---
 const handleRegister = async (req, res) => {
   try {
     const { name, email, password, phone, role } = req.body;
