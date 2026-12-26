@@ -16,7 +16,7 @@ router.get('/metrics', async (req, res) => {
     const revenue = (revenueAgg[0] && revenueAgg[0].total) || 0;
 
     const activeOrders = await Order.countDocuments({ status: { $in: ['Pending', 'Confirmed', 'Preparing', 'Ready'] } });
-    // Count all users who are not customers as staff (flexible role strings allowed)
+
     const totalStaff = await User.countDocuments({ role: { $ne: 'customer' } });
     const inventoryItems = await Inventory.countDocuments();
     const menuCount = await MenuItem.countDocuments();
