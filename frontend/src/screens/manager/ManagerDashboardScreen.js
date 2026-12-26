@@ -62,50 +62,52 @@ export default function ManagerDashboardScreen({ navigation }) {
   ];
 
   return (
-    <View className="flex-1 bg-[#F8FAFC] items-center justify-center">
-      <View className="w-full max-w-[440px] flex-1 bg-white relative shadow-2xl overflow-hidden border-x-2 border-slate-200">
+    <View className="flex-1 bg-[#F1F5F4] items-center justify-center">
+      <View className="w-full max-w-[960px] flex-1 bg-white relative shadow-2xl overflow-hidden border-x border-slate-200">
         <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-10 pb-24 px-5">
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-8 pb-24 px-5 md:px-10">
           
-          {/* Top Row: Profile & Notification Icons Aligned to the Right */}
-          <View className="flex-row justify-end items-center space-x-3 mb-3">
+          <View className="flex-row justify-between items-center mb-7">
+            <View className="flex-1 pr-3">
+              <Text className="text-[11px] font-black text-orange-600 uppercase tracking-widest">Restaurant Operations</Text>
+              <Text className="text-2xl font-black text-slate-900">Manager Dashboard</Text>
+            </View>
+
+            <View className="flex-row items-center space-x-2">
             <TouchableOpacity 
               onPress={() => navigation.navigate('ManagerProfileScreen')}
-              className="w-11 h-11 bg-orange-500/10 rounded-2xl border-2 border-orange-500/30 items-center justify-center shadow-md active:scale-95"
+              accessibilityLabel="Open manager profile"
+              className="w-11 h-11 bg-orange-50 rounded-2xl border border-orange-200 items-center justify-center active:scale-95"
             >
               <Ionicons name="person" size={20} color="#F97316" />
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={refreshMetrics} className="w-11 h-11 bg-slate-50 rounded-2xl border-2 border-slate-200 items-center justify-center shadow-md active:scale-95">
+            <TouchableOpacity onPress={refreshMetrics} accessibilityLabel="Refresh dashboard metrics" className="w-11 h-11 bg-slate-50 rounded-2xl border border-slate-200 items-center justify-center active:scale-95">
               <Ionicons name="sync-outline" size={20} color="#0F172A" />
             </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Title Section Below Icons */}
-          <View className="mb-6">
-            <Text className="text-[11px] font-black text-orange-500 uppercase tracking-widest">Executive Portal</Text>
-            <Text className="text-2xl font-black text-slate-900 tracking-wide">Manager Dashboard</Text>
-          </View>
-
-          {/* Stylish Banner Card */}
-          <View className="bg-slate-900 p-6 rounded-3xl mb-6 shadow-xl relative overflow-hidden border-2 border-slate-800">
-            <View className="absolute right-[-20] bottom-[-20] opacity-15">
-              <Ionicons name="restaurant" size={130} color="#F97316" />
+          <View className="bg-slate-900 p-6 md:p-8 rounded-2xl mb-7 relative overflow-hidden border border-slate-800">
+            <View className="absolute right-[-12] bottom-[-20] opacity-15">
+              <Ionicons name="restaurant" size={150} color="#F97316" />
             </View>
             <View className="flex-row items-center space-x-2 mb-2">
               <View className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <Text className="text-orange-400 font-black text-xs uppercase tracking-wider">Live System Status</Text>
+              <Text className="text-orange-300 font-black text-xs uppercase tracking-wider">Live Operations</Text>
             </View>
-            <Text className="text-white text-xl font-black mb-2">Operations running smoothly 🚀</Text>
-            <Text className="text-slate-400 text-xs font-medium leading-relaxed">All active orders and inventory metrics are up to date with zero bottlenecks reported.</Text>
+            <Text className="text-white text-xl font-black mb-2">Your restaurant, at a glance</Text>
+            <Text className="text-slate-300 text-xs font-medium leading-relaxed max-w-[520px]">Track today&apos;s revenue, active orders, staffing, and inventory from one place.</Text>
           </View>
 
-          {/* Metrics Grid */}
-          <Text className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">Performance Overview</Text>
+          <View className="flex-row items-center justify-between mb-3">
+            <Text className="text-xs font-black text-slate-500 uppercase tracking-wider">Performance Overview</Text>
+            <Text className="text-[10px] font-bold text-slate-400">TODAY</Text>
+          </View>
           <View className="flex-row flex-wrap justify-between mb-6">
             {stats.map((stat, index) => (
-              <View key={index} className="w-[48%] bg-white p-4 rounded-3xl border-2 border-slate-100 mb-3 shadow-md">
+              <View key={index} className="w-[48%] md:w-[23.5%] bg-white p-4 rounded-2xl border border-slate-200 mb-3 shadow-sm">
                 <View className={`w-10 h-10 rounded-2xl ${stat.bg} items-center justify-center mb-3 border border-slate-200/50`}>
                   <Ionicons name={stat.icon} size={20} color={stat.color} />
                 </View>
@@ -115,17 +117,16 @@ export default function ManagerDashboardScreen({ navigation }) {
             ))}
           </View>
 
-          {/* Management Modules Navigation */}
-          <Text className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">Management Control Center</Text>
-          <View className="space-y-3.5 pb-6">
+          <Text className="text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Management</Text>
+          <View className="flex-row flex-wrap justify-between pb-6">
             {modules.map((mod, index) => (
               <TouchableOpacity
                 key={index}
                 onPress={() => navigation.navigate(mod.screen)}
-                className="bg-white p-4 rounded-3xl border-2 border-slate-100 flex-row items-center justify-between shadow-md active:scale-[0.98]"
+                className="w-full md:w-[48.5%] bg-white p-4 rounded-2xl border border-slate-200 flex-row items-center justify-between mb-3 active:scale-[0.99]"
               >
                 <View className="flex-row items-center space-x-4">
-                  <View className="w-12 h-12 rounded-2xl bg-orange-500/10 items-center justify-center border-2 border-orange-500/20 shadow-sm">
+                  <View className="w-12 h-12 rounded-2xl bg-orange-50 items-center justify-center border border-orange-100">
                     <Ionicons name={mod.icon} size={22} color="#F97316" />
                   </View>
                   <View className="flex-1 pr-2">
@@ -133,7 +134,7 @@ export default function ManagerDashboardScreen({ navigation }) {
                     <Text className="text-[11px] font-medium text-slate-500 mt-0.5">{mod.desc}</Text>
                   </View>
                 </View>
-                <View className="w-9 h-9 rounded-2xl bg-slate-50 items-center justify-center border-2 border-slate-200 shadow-sm">
+                <View className="w-9 h-9 rounded-2xl bg-slate-50 items-center justify-center border border-slate-200">
                   <Ionicons name="chevron-forward" size={16} color="#0F172A" />
                 </View>
               </TouchableOpacity>

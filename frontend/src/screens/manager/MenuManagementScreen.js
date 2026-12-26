@@ -6,11 +6,11 @@ import {
   TextInput,
   TouchableOpacity,
   Modal,
-  Image,
   StatusBar,
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import FoodImage from '../../components/FoodImage';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../../api/backend';
@@ -379,7 +379,7 @@ export default function MenuManagementScreen({ navigation }) {
                 className="bg-white p-4 rounded-3xl border border-[#EAE3DE] mb-4 shadow-xs"
               >
                 <View className="flex-row items-center mb-3">
-                  <Image source={{ uri: item.image }} className="w-20 h-20 rounded-2xl mr-4 bg-gray-100" />
+                  <FoodImage uri={item.image} width={320} style={{ width: 80, height: 80, borderRadius: 16, marginRight: 16, backgroundColor: '#F3F4F6' }} />
                   <View className="flex-1">
                     <View className="flex-row justify-between items-start">
                       <Text className="font-bold text-sm text-[#1F130D] w-3/4" numberOfLines={1}>{item.name}</Text>
@@ -482,7 +482,7 @@ export default function MenuManagementScreen({ navigation }) {
               {selectedDish && (
                 <View>
                   <View className="items-center mb-4">
-                    <Image source={{ uri: selectedDish.image }} className="w-28 h-28 rounded-2xl mb-3 shadow-md bg-gray-100" />
+                    <FoodImage uri={selectedDish.image} width={560} style={{ width: 112, height: 112, borderRadius: 16, marginBottom: 12, backgroundColor: '#F3F4F6' }} />
                     <View className="flex-row items-center bg-[#FEF7F3] px-3 py-1 rounded-full border border-[#B8520B]/30 mb-2">
                       <Ionicons name="star" size={12} color="#B8520B" />
                       <Text className="text-xs font-bold text-[#B8520B] ml-1">{selectedDish.rating || '4.5'} Rating</Text>
@@ -715,7 +715,7 @@ export default function MenuManagementScreen({ navigation }) {
                     />
                     {newImage && (
                       <View className="mb-3 items-center">
-                        <Image source={{ uri: newImage }} className="w-full h-32 rounded-2xl bg-gray-100" resizeMode="cover" />
+                        <FoodImage uri={newImage} width={640} style={{ width: '100%', height: 128, borderRadius: 16, backgroundColor: '#F3F4F6' }} />
                         <View className="mt-2 bg-green-50 px-3 py-1.5 rounded-full border border-green-200 flex-row items-center">
                           <Ionicons name="checkmark-circle" size={14} color="#15803D" style={{ marginRight: 4 }} />
                           <Text className="text-xs font-bold text-green-700">Image URL Loaded</Text>
@@ -738,7 +738,7 @@ export default function MenuManagementScreen({ navigation }) {
                     </View>
                     {newImage && (
                       <View className="mb-3 items-center">
-                        <Image source={{ uri: newImage }} className="w-full h-32 rounded-2xl bg-gray-100" resizeMode="cover" />
+                        <FoodImage uri={newImage} width={640} style={{ width: '100%', height: 128, borderRadius: 16, backgroundColor: '#F3F4F6' }} />
                         <View className="mt-2 bg-green-50 px-3 py-1.5 rounded-full border border-green-200 flex-row items-center">
                           <Ionicons name="checkmark-circle" size={14} color="#15803D" style={{ marginRight: 4 }} />
                           <Text className="text-xs font-bold text-green-700">Image From Gallery</Text>

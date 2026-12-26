@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Image, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import io from 'socket.io-client';
 import { BACKEND_URL } from '../../api/backend';
+import FoodImage from '../../components/FoodImage';
 
 export default function OrderManagementScreen({ navigation }) {
   const [orders, setOrders] = useState([]);
@@ -160,7 +161,7 @@ export default function OrderManagementScreen({ navigation }) {
                           <View key={itemIdx} className="flex-row items-center justify-between bg-gray-50 p-2 rounded-2xl border border-gray-100">
                             <View className="flex-row items-center space-x-2.5 flex-1">
                               {foodImage ? (
-                                <Image source={{ uri: foodImage }} className="w-10 h-10 rounded-xl bg-gray-200 mr-2.5" resizeMode="cover" />
+                                <FoodImage uri={foodImage} width={160} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#E5E7EB', marginRight: 10 }} />
                               ) : (
                                 <View className="w-10 h-10 rounded-xl bg-[#FEF7F3] items-center justify-center border border-[#B8520B]/30 mr-2.5">
                                   <Ionicons name="fast-food" size={16} color="#B8520B" />
