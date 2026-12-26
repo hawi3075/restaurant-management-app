@@ -16,7 +16,6 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// --- LOGIN ROUTE (POST /api/auth/login) ---
 router.post('/login', async (req, res) => {
   try {
     const { username, email, password } = req.body;
