@@ -52,7 +52,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Adjust quantity (stock in/out) with amount in body { amount: 5 }
+
 router.post('/:id/adjust', async (req, res) => {
   try {
     const { id } = req.params;
