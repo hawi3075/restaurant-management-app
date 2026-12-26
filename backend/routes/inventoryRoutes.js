@@ -67,7 +67,7 @@ router.post('/:id/adjust', async (req, res) => {
   }
 });
 
-// Delete inventory item
+
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
