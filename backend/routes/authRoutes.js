@@ -179,9 +179,7 @@ router.post('/forgot-password', async (req, res) => {
     console.error('Forgot Password Email Error:', error);
     return res.status(500).json({ message: 'Failed to send email. Check server configuration.' });
   }
-});
 
-// --- RESET PASSWORD ENDPOINT (POST /api/auth/reset-password/:token) ---
 router.post('/reset-password/:token', async (req, res) => {
   try {
     const { token } = req.params;
