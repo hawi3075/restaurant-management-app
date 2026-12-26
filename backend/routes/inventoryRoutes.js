@@ -30,7 +30,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Update inventory item (full update)
+
 router.put('/:id', async (req, res) => {
   try {
     const { id } = req.params;
