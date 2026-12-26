@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
 
-// Configure Nodemailer Transporter
+
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
   port: 465,
