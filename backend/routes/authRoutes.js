@@ -244,7 +244,7 @@ router.get('/profile', async (req, res) => {
   }
 });
 
-// --- UPDATE USER PROFILE (PUT /api/auth/profile) ---
+
 router.put('/profile', async (req, res) => {
   try {
     const { name, email, phone } = req.body;
