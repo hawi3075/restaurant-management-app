@@ -269,7 +269,7 @@ router.put('/profile', async (req, res) => {
   }
 });
 
-// --- UPDATE DELIVERY ADDRESS (PUT /api/auth/address) ---
+
 router.put('/address', async (req, res) => {
   try {
     const { address } = req.body;
