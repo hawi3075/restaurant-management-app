@@ -38,7 +38,7 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials - incorrect password.' });
     }
 
-    // Normalize role and determine redirect route
+    
     const userRole = user.role ? user.role.toLowerCase() : 'customer';
     const redirectRoutes = {
       manager: 'ManagerDashboard',
