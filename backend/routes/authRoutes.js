@@ -107,7 +107,7 @@ const handleRegister = async (req, res) => {
 router.post('/signup', handleRegister);
 router.post('/register', handleRegister);
 
-// --- GOOGLE OAUTH BACKEND (POST /api/auth/google) ---
+
 router.post('/google', async (req, res) => {
   try {
     const { email, name, googleId, profileImage } = req.body;
