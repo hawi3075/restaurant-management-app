@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -25,6 +25,7 @@ const optimizeCloudinaryUrl = (uri, width) => {
 
 export default function FoodImage({ uri, width = 640, style, onDisplay, ...props }) {
   const [displayedUri, setDisplayedUri] = React.useState(null);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   return (
     <View style={[style, { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
@@ -34,15 +35,17 @@ export default function FoodImage({ uri, width = 640, style, onDisplay, ...props
         cachePolicy="memory-disk"
         transition={160}
         contentFit="cover"
+        onLoad={() => setIsLoading(false)}
         onDisplay={() => {
           setDisplayedUri(uri);
+          setIsLoading(false);
           onDisplay?.();
         }}
         {...props}
       />
-      {displayedUri !== uri && (
-        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-          <Ionicons name="restaurant-outline" size={20} color="#B8520B" />
+      {isLoading && (
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center bg-[#F3EDE8]">
+          <ActivityIndicator size="small" color="#B8520B" />
         </View>
       )}
     </View>
