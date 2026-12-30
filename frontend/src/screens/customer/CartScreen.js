@@ -25,14 +25,27 @@ export default function CartScreen({ route, navigation }) {
       try {
         const stored = await AsyncStorage.getItem('cart');
         let parsed = stored ? JSON.parse(stored) : [];
+        parsed = parsed.map((item, index) => ({
+          ...item,
+          id: item.id || item._id || `cart-${index}-${item.name || 'item'}`,
+          name: item.name || 'Menu item',
+          quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
+          price: Number(item.price) || 0,
+        }));
         // If route provided an addedItem, merge it
-        const added = route?.params?.addedItem;
-        if (added) {
+        const added = typeof route?.params?.addedItem === 'object' ? route.params.addedItem : null;
+        if (added && added.id) {
           const existing = parsed.find(i => String(i.id) === String(added.id));
           if (existing) {
             parsed = parsed.map(i => i.id === existing.id ? { ...i, quantity: i.quantity + (added.quantity || 1) } : i);
           } else {
-            parsed.unshift(added);
+            parsed.unshift({
+              ...added,
+              id: added.id || added._id || `cart-${Date.now()}`,
+              name: added.name || 'Menu item',
+              quantity: Number(added.quantity) > 0 ? Number(added.quantity) : 1,
+              price: Number(added.price) || 0,
+            });
           }
           await AsyncStorage.setItem('cart', JSON.stringify(parsed));
         }
@@ -49,7 +62,7 @@ export default function CartScreen({ route, navigation }) {
     setCartItems(prev => {
       const next = prev.map(item => {
         if (String(item.id) === String(id)) {
-          const newQty = item.quantity + delta;
+          const newQty = (Number(item.quantity) || 1) + delta;
           return newQty > 0 ? { ...item, quantity: newQty } : null;
         }
         return item;
@@ -75,7 +88,7 @@ export default function CartScreen({ route, navigation }) {
     });
   };
 
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
   const deliveryFee = subtotal > 0 ? 150.00 : 0; // Standard delivery fee in Birr
   const total = subtotal > 0 ? subtotal + deliveryFee : 0;
 
