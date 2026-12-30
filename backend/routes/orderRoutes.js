@@ -49,7 +49,10 @@ router.get('/user', async (req, res) => {
 // --- GET INCOMING ORDERS (GET /api/orders/incoming) ---
 router.get('/incoming', async (req, res) => {
   try {
-    const incoming = await Order.find({ status: { $in: ['Pending', 'Confirmed'] } }).sort({ createdAt: -1 });
+    const incoming = await Order.find({
+      paymentStatus: 'Approved',
+      status: { $in: ['Confirmed', 'Preparing', 'Ready'] }
+    }).sort({ createdAt: -1 });
     return res.status(200).json({ success: true, orders: incoming });
   } catch (err) {
     console.error('Fetch Incoming Orders Error:', err);
@@ -82,6 +85,19 @@ router.get('/waiter/active', async (req, res) => {
   } catch (err) {
     console.error('Fetch Waiter Orders Error:', err);
     return res.status(500).json({ message: 'Server error while fetching waiter table tasks.' });
+  }
+});
+
+// --- ORDERS WAITING FOR WAITER/CASHIER PAYMENT APPROVAL ---
+router.get('/cashier/pending', async (req, res) => {
+  try {
+    const orders = await Order.find({
+      paymentStatus: { $in: ['Pending', 'Paid'] },
+      status: { $ne: 'Cancelled' }
+    }).populate('customer').populate('paymentCollectedBy').sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, orders });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error while fetching pending payments.' });
   }
 });
 
@@ -134,7 +150,7 @@ router.post('/', async (req, res) => {
       paymentMethod: paymentMethod || 'telebirr',
       paymentReference: paymentReference || '',
       paymentStatus: paymentStatus || 'Pending',
-      status: 'Pending'
+      status: 'AwaitingPaymentApproval'
     });
 
     const saved = await newOrder.save();
@@ -172,6 +188,39 @@ router.put('/:id/assign-driver', async (req, res) => {
   }
 });
 
+// --- WAITER/CASHIER PAYMENT COLLECTION AND APPROVAL ---
+router.put('/:id/payment-approval', async (req, res) => {
+  try {
+    const { approved, collectorId, approverId, paymentReference } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found.' });
+
+    order.paymentStatus = approved ? 'Approved' : 'Rejected';
+    order.paymentReference = paymentReference || order.paymentReference || '';
+    order.paymentCollectedBy = collectorId || null;
+    order.paymentApprovedBy = approverId || collectorId || null;
+    order.paymentApprovedAt = approved ? new Date() : null;
+
+    if (approved) {
+      order.status = 'Confirmed';
+    } else if (order.status !== 'Cancelled') {
+      order.status = 'Pending';
+    }
+
+    await order.save();
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('order_payment_updated', { id: order._id, paymentStatus: order.paymentStatus, status: order.status, order });
+      if (approved) io.emit('new_kitchen_order', order);
+    }
+
+    return res.status(200).json({ success: true, order });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error while updating payment approval.' });
+  }
+});
+
 // --- UPDATE ORDER STATUS (PUT /api/orders/:id/status) ---
 router.put('/:id/status', async (req, res) => {
   try {
@@ -182,7 +231,9 @@ router.put('/:id/status', async (req, res) => {
 
     const normalizedStatus = String(status || '').trim();
     const statusMap = {
+      'Confirmed': 'Confirmed',
       'Preparing': 'Preparing',
+      'Cooking': 'Preparing',
       'Ready': 'Ready',
       'Ready for Pickup': 'Ready',
       'Out for Delivery': 'Out for Delivery',
@@ -190,12 +241,22 @@ router.put('/:id/status', async (req, res) => {
       'Delivered': 'Served'
     };
 
+    if (order.paymentStatus !== 'Approved' && ['Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Served'].includes(statusMap[normalizedStatus])) {
+      return res.status(400).json({ message: 'Payment must be approved before this order can proceed.' });
+    }
+
     order.status = statusMap[normalizedStatus] || order.status;
     await order.save();
 
     const io = req.app.get('io');
     if (io) {
       io.emit('order_status_updated', { id: order._id, status: order.status, order });
+      if (order.status === 'Ready') {
+        io.emit('food_ready', order);
+        if (order.serviceType === 'dine-in') {
+          io.emit('dine_in_order_ready', order);
+        }
+      }
       io.emit('new_kitchen_order', order);
     }
 
