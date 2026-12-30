@@ -30,20 +30,23 @@ const orderSchema = new mongoose.Schema({
   specialInstructions: { type: String },
   paymentMethod: {
     type: String,
-    enum: ['telebirr', 'chapa', 'card', 'cash'],
+    enum: ['telebirr', 'chapa', 'card', 'cash', 'bank_transfer'],
     lowercase: true,
     trim: true,
-    default: 'telebirr'
+    default: 'cash'
   },
   paymentReference: { type: String },
+  paymentCollectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  paymentApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  paymentApprovedAt: { type: Date, default: null },
   status: { 
     type: String, 
-    enum: ['Pending', 'Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Served', 'Cancelled'], 
+    enum: ['Pending', 'AwaitingPaymentApproval', 'Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Served', 'Cancelled'], 
     default: 'Pending' 
   },
   paymentStatus: { 
     type: String, 
-    enum: ['Pending', 'Paid', 'Refunded'], 
+    enum: ['Pending', 'Paid', 'Approved', 'Rejected', 'Refunded'], 
     default: 'Pending' 
   }
 }, { timestamps: true });
