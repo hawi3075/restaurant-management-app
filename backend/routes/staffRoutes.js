@@ -68,6 +68,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: 'Staff not found.' });
+    if (user.role === 'superadmin') return res.status(403).json({ message: 'The super-admin account cannot be deleted.' });
     await User.findByIdAndDelete(id);
     return res.status(200).json({ success: true, message: 'Staff deleted.' });
   } catch (error) {
