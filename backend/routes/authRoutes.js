@@ -42,9 +42,12 @@ router.post('/login', async (req, res) => {
     const userRole = user.role ? user.role.toLowerCase() : 'customer';
     const redirectRoutes = {
       manager: 'ManagerDashboard',
+      admin: 'ManagerDashboard',
       kitchen: 'KitchenDashboard',
       waiter: 'WaiterDashboard',
       driver: 'DriverDashboard',
+      cashier: 'CashierDashboard',
+      superadmin: 'SuperAdminDashboard',
       customer: 'CustomerLanding'
     };
 
@@ -127,9 +130,12 @@ router.post('/google', async (req, res) => {
     const userRole = user.role ? user.role.toLowerCase() : 'customer';
     const redirectRoutes = {
       manager: 'ManagerDashboard',
+      admin: 'ManagerDashboard',
       kitchen: 'KitchenDashboard',
       waiter: 'WaiterDashboard',
       driver: 'DriverDashboard',
+      cashier: 'CashierDashboard',
+      superadmin: 'SuperAdminDashboard',
       customer: 'CustomerLanding'
     };
 
@@ -167,8 +173,8 @@ router.post('/forgot-password', async (req, res) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject: 'Password Reset Instructions - ROMS',
-      text: `Hello,\n\nYou requested a password reset for your ROMS account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app.`,
+    subject: 'Password Reset Instructions - Mead',
+    text: `Hello,\n\nYou requested a password reset for your Mead account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app.`,
     };
 
     await transporter.sendMail(mailOptions);
