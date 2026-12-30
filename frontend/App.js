@@ -34,6 +34,8 @@ import WaiterDashboardScreen from './src/screens/waiter/WaiterDashboardScreen';
 import WaiterLiveOrdersScreen from './src/screens/waiter/WaiterLiveOrdersScreen';
 import KitchenDashboardScreen from './src/screens/kitchen/KitchenDashboardScreen';
 import DriverDashboardScreen from './src/screens/driver/DriverDashboardScreen';
+import CashierDashboardScreen from './src/screens/cashier/CashierDashboardScreen';
+import SuperAdminDashboardScreen from './src/screens/superadmin/SuperAdminDashboardScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -84,6 +86,12 @@ const linking = {
 
       // Driver
       DriverDashboard: 'driver',
+
+      // Cashier
+      CashierDashboard: 'cashier',
+
+      // Super Admin
+      SuperAdminDashboard: 'superadmin',
     },
   },
 };
@@ -138,6 +146,24 @@ function AppNavigator() {
         <Stack.Screen name="InventoryManagementScreen" component={InventoryManagementScreen} />
         <Stack.Screen name="SupportMessageScreen" component={SupportMessageScreen} />
         <Stack.Screen name="ReviewManagementScreen" component={ReviewManagementScreen} />
+      </Stack.Navigator>
+    );
+  }
+
+  // CASHIER
+  if (role === 'cashier') {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="CashierDashboard">
+        <Stack.Screen name="CashierDashboard" component={CashierDashboardScreen} />
+      </Stack.Navigator>
+    );
+  }
+
+  // SUPER ADMIN
+  if (role === 'superadmin') {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="SuperAdminDashboard">
+        <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} />
       </Stack.Navigator>
     );
   }
