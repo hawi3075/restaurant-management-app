@@ -233,7 +233,7 @@ export default function CustomerLandingScreen({ navigation }) {
                 <Text className="text-[10px] font-black text-[#B8520B] uppercase tracking-widest">
                   Welcome to
                 </Text>
-                <Text className="text-xl font-black text-white">ROMS Restaurant 🍽️</Text>
+                <Text className="text-xl font-black text-white">Mead Restaurant 🍽️</Text>
               </View>
 
               <View className="flex-row items-center space-x-2">
@@ -430,7 +430,7 @@ export default function CustomerLandingScreen({ navigation }) {
                           </View>
 
                           {!!item.desc && (
-                            <Text className="text-[10px] text-gray-400 mb-2" numberOfLines={2}>
+                            <Text className="text-sm text-gray-600 mb-2" numberOfLines={3}>
                               {item.desc}
                             </Text>
                           )}
