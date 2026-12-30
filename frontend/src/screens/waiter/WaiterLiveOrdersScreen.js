@@ -48,19 +48,18 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       console.log('Connected to real-time order stream');
     });
 
-    socket.on('newOrder', (newOrder) => {
-      showAlertBanner(`🔔 New order received for ${newOrder?.table?.tableNumber || 'Table'}`);
+    socket.on('new_order_placed', (newOrder) => {
+      showAlertBanner(`New dine-in order received for ${newOrder?.table?.tableNumber || newOrder?.table || 'a table'}`);
       fetchOrders();
     });
 
-    socket.on('orderUpdated', (updatedOrder) => {
-      const status = updatedOrder?.status || '';
-      const type = updatedOrder?.serviceType || updatedOrder?.orderType || '';
-      const isDineIn = type === 'dine-in' || type === 'dine_in' || (!updatedOrder?.deliveryAddress && !updatedOrder?.shippingAddress);
-      if (status === 'Ready' && isDineIn) {
-        const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || 'a table';
-        showAlertBanner(`🍽️ Food READY at ${tableNum} — please serve now!`);
-      }
+    socket.on('dine_in_order_ready', (updatedOrder) => {
+      const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || updatedOrder?.table || 'a table';
+      showAlertBanner(`Food READY at ${tableNum} — please serve now!`);
+      fetchOrders();
+    });
+
+    socket.on('order_status_updated', () => {
       fetchOrders();
     });
 
