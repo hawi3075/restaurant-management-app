@@ -48,20 +48,18 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       console.log('Connected to real-time order stream');
     });
 
-    socket.on('newOrder', (newOrder) => {
-      showAlertBanner(`🔔 New order received for ${newOrder?.table?.tableNumber || 'Table'}`);
+    socket.on('new_order_placed', (newOrder) => {
+      showAlertBanner(`New dine-in order received for ${newOrder?.table?.tableNumber || newOrder?.table || 'a table'}`);
       fetchOrders();
     });
 
-    socket.on('orderUpdated', (updatedOrder) => {
-      // Live alert when kitchen marks a dine-in order as Ready
-      const status = updatedOrder?.status || '';
-      const type = updatedOrder?.serviceType || updatedOrder?.orderType || '';
-      const isDineIn = type === 'dine-in' || type === 'dine_in' || (!updatedOrder?.deliveryAddress && !updatedOrder?.shippingAddress);
-      if (status === 'Ready' && isDineIn) {
-        const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || 'a table';
-        showAlertBanner(`🍽️ Food READY at ${tableNum} — please serve now!`);
-      }
+    socket.on('dine_in_order_ready', (updatedOrder) => {
+      const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || updatedOrder?.table || 'a table';
+      showAlertBanner(`Food READY at ${tableNum} — please serve now!`);
+      fetchOrders();
+    });
+
+    socket.on('order_status_updated', () => {
       fetchOrders();
     });
 
@@ -241,6 +239,8 @@ export default function WaiterDashboardScreen({ route, navigation }) {
           tableNumber: tableNumber,
           time: order.createdAt ? new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
           status: mappedStatus,
+          paymentStatus: order.paymentStatus || 'Pending',
+          paymentMethod: order.paymentMethod || 'cash',
           items: orderItems,
           total: `Br ${finalTotal.toFixed(2)}`,
           isDelivery,
@@ -254,6 +254,28 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       console.error('Fetch Orders Error:', error);
     } finally {
       setIsLoadingOrders(false);
+    }
+  };
+
+  const approvePayment = async (order) => {
+    try {
+      const token = authContext?.token || '';
+      const response = await fetch(`${BACKEND_URL}/api/orders/${order.id}/payment-approval`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          approved: true,
+          collectorId: authContext?.user?.id,
+          approverId: authContext?.user?.id,
+          paymentReference: `${order.paymentMethod || 'manual'}-${order.id}`
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to approve payment');
+      setOrders(prev => prev.map(item => item.id === order.id ? { ...item, paymentStatus: 'Approved', status: 'Pending' } : item));
+      showAlertBanner('Payment approved. Order sent to the kitchen.');
+    } catch (error) {
+      alert(error.message || 'Unable to approve payment');
     }
   };
 
@@ -454,10 +476,19 @@ export default function WaiterDashboardScreen({ route, navigation }) {
                       <Text className="text-xs font-bold text-white uppercase tracking-wider">Mark Served</Text>
                     </TouchableOpacity>
                   )}
-                  {order.status === 'Pending' && (
+                  {order.status === 'Pending' && order.paymentStatus !== 'Approved' && (
+                    <TouchableOpacity
+                      onPress={() => approvePayment(order)}
+                      className="bg-green-600 px-4 py-2.5 rounded-xl flex-row items-center"
+                    >
+                      <Ionicons name="checkmark-circle" size={13} color="white" style={{ marginRight: 5 }} />
+                      <Text className="text-xs font-bold text-white">Approve Payment</Text>
+                    </TouchableOpacity>
+                  )}
+                  {order.status === 'Pending' && order.paymentStatus === 'Approved' && (
                     <View className="bg-gray-100 px-4 py-2.5 rounded-xl flex-row items-center">
                       <Ionicons name="time-outline" size={13} color="#9E9E9E" style={{ marginRight: 5 }} />
-                      <Text className="text-xs font-bold text-gray-500">In Kitchen</Text>
+                      <Text className="text-xs font-bold text-gray-500">Waiting for Chef</Text>
                     </View>
                   )}
                 </View>
