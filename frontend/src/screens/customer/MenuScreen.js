@@ -253,7 +253,7 @@ export default function MenuScreen({ navigation }) {
                         </View>
                       </View>
 
-                      <Text className="text-[10px] text-gray-400 mb-2" numberOfLines={2}>
+                          <Text className="text-sm text-gray-600 mb-2" numberOfLines={3}>
                         {item.desc}
                       </Text>
 
