@@ -177,7 +177,7 @@ export default function FoodDetailScreen({ route, navigation }) {
               </View>
 
               <Text className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Description</Text>
-              <Text className="text-xs text-gray-600 leading-relaxed mb-6">{foodItem.desc}</Text>
+              <Text className="text-base text-gray-700 leading-relaxed mb-6">{foodItem.desc}</Text>
 
               {/* Action Buttons */}
               <View className="flex-row space-x-3">
