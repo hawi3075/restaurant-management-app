@@ -81,7 +81,7 @@ app.set('io', io);
 
 // Test Route
 app.get('/', (req, res) => {
-  res.send('ROMS Backend API is running...');
+  res.send('Mead Backend API is running...');
 });
 
 const PORT = process.env.PORT || 5000;
