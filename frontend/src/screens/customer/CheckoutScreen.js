@@ -10,7 +10,7 @@ export default function CheckoutScreen({ route, navigation }) {
   const isLoggedIn = route?.params?.isLoggedIn ?? true;
   const scrollViewRef = useRef(null);
 
-  const [serviceType, setServiceType] = useState('delivery'); // 'delivery' or 'dine-in'
+  const [serviceType, setServiceType] = useState(route?.params?.selectedTableId ? 'dine-in' : 'delivery'); // 'delivery' or 'dine-in'
 
   // Customer Form State
   const [fullName, setFullName] = useState('Hawi Girma');
@@ -19,7 +19,7 @@ export default function CheckoutScreen({ route, navigation }) {
   const [phone, setPhone] = useState('0911223344');
   const [email, setEmail] = useState('hawig3521@gmail.com');
   const [tableNumber, setTableNumber] = useState(route?.params?.selectedTableId || '5');
-  const [paymentMethod, setPaymentMethod] = useState('chapa');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
   const [isActivatingTelebirr, setIsActivatingTelebirr] = useState(false);
   const [paymentReference, setPaymentReference] = useState(`CHAPA-${Date.now()}`);
   const [isOrderComplete, setIsOrderComplete] = useState(false);
@@ -332,6 +332,7 @@ export default function CheckoutScreen({ route, navigation }) {
 
         const payload = {
           customer: null,
+          serviceType,
           table: serviceType === 'dine-in' ? tableNumber : null,
           waiter: null,
           orderItems,
@@ -403,7 +404,7 @@ export default function CheckoutScreen({ route, navigation }) {
             <Ionicons name="checkmark-circle" size={32} color="#22C55E" />
           </View>
           <Text className="text-lg font-black text-[#1F130D] mb-1 text-center">Order Placed Successfully!</Text>
-          <Text className="text-xs text-gray-500 text-center mb-6">Your payment has been verified and your order has been sent to the kitchen & driver.</Text>
+          <Text className="text-sm text-gray-600 text-center mb-6">Your order is waiting for manual payment approval. It will move to the kitchen after approval.</Text>
           
           <TouchableOpacity
             onPress={() => navigation.navigate('OrderHistoryScreen', { isLoggedIn })}
@@ -648,63 +649,36 @@ export default function CheckoutScreen({ route, navigation }) {
           {/* Payment Methods */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Payment Method</Text>
           <View className="bg-white rounded-2xl border border-[#EAE3DE] p-3 mb-6 shadow-xs">
-            
-            <TouchableOpacity 
-              onPress={() => setPaymentMethod('chapa')}
-              className={`flex-row items-center justify-between p-3 rounded-xl mb-2 ${paymentMethod === 'chapa' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
-            >
-              <View className="flex-row items-center">
-                <View className="w-8 h-8 bg-green-50 rounded-xl items-center justify-center mr-3 border border-green-200">
-                  <Ionicons name="card-outline" size={16} color="#008000" />
-                </View>
-                <View>
-                  <Text className="text-xs font-bold text-[#1F130D]">Chapa</Text>
-                  <Text className="text-[9px] text-gray-400">Pay via Chapa payment gateway</Text>
-                </View>
-              </View>
-              <Ionicons name={paymentMethod === 'chapa' ? "radio-button-on" : "radio-button-off"} size={16} color="#B8520B" />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              onPress={() => setPaymentMethod('telebirr')}
-              className={`flex-row items-center justify-between p-3 rounded-xl mb-2 ${paymentMethod === 'telebirr' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
-            >
-              <View className="flex-row items-center">
-                <View className="w-8 h-8 bg-blue-50 rounded-xl items-center justify-center mr-3 border border-blue-200">
-                  <Ionicons name="phone-portrait-outline" size={16} color="#0052CC" />
-                </View>
-                <View>
-                  <Text className="text-xs font-bold text-[#1F130D]">Telebirr</Text>
-                  <Text className="text-[9px] text-gray-400">Fast mobile wallet payment</Text>
-                </View>
-              </View>
-              <Ionicons name={paymentMethod === 'telebirr' ? "radio-button-on" : "radio-button-off"} size={16} color="#B8520B" />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              onPress={() => setPaymentMethod('card')}
-              className={`flex-row items-center justify-between p-3 rounded-xl mb-2 ${paymentMethod === 'card' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
-            >
-              <View className="flex-row items-center">
-                <View className="w-8 h-8 bg-gray-100 rounded-xl items-center justify-center mr-3">
-                  <Ionicons name="card-outline" size={16} color="#757575" />
-                </View>
-                <Text className="text-xs font-bold text-[#1F130D]">Credit / Debit Card</Text>
-              </View>
-              <Ionicons name={paymentMethod === 'card' ? "radio-button-on" : "radio-button-off"} size={16} color="#B8520B" />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={() => setPaymentMethod('cash')}
-              className={`flex-row items-center justify-between p-3 rounded-xl ${paymentMethod === 'cash' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
+              className={`flex-row items-center justify-between p-3 rounded-xl mb-2 ${paymentMethod === 'cash' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
             >
               <View className="flex-row items-center">
                 <View className="w-8 h-8 bg-gray-100 rounded-xl items-center justify-center mr-3">
                   <Ionicons name="cash-outline" size={16} color="#757575" />
                 </View>
-                <Text className="text-xs font-bold text-[#1F130D]">Cash on Delivery / Table</Text>
+                <View>
+                  <Text className="text-sm font-bold text-[#1F130D]">Cash</Text>
+                  <Text className="text-xs text-gray-500">Pay the waiter or delivery driver</Text>
+                </View>
               </View>
               <Ionicons name={paymentMethod === 'cash' ? "radio-button-on" : "radio-button-off"} size={16} color="#B8520B" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setPaymentMethod('bank_transfer')}
+              className={`flex-row items-center justify-between p-3 rounded-xl ${paymentMethod === 'bank_transfer' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : ''}`}
+            >
+              <View className="flex-row items-center">
+                <View className="w-8 h-8 bg-blue-50 rounded-xl items-center justify-center mr-3">
+                  <Ionicons name="swap-horizontal-outline" size={16} color="#0052CC" />
+                </View>
+                <View>
+                  <Text className="text-sm font-bold text-[#1F130D]">Bank Transfer</Text>
+                  <Text className="text-xs text-gray-500">Transfer manually, then waiter verifies</Text>
+                </View>
+              </View>
+              <Ionicons name={paymentMethod === 'bank_transfer' ? "radio-button-on" : "radio-button-off"} size={16} color="#B8520B" />
             </TouchableOpacity>
           </View>
 
@@ -714,8 +688,8 @@ export default function CheckoutScreen({ route, navigation }) {
             className="w-full bg-[#B8520B] py-4 rounded-2xl items-center shadow-lg active:opacity-95 mb-6 flex-row justify-center space-x-2"
           >
             <Ionicons name="bag-check-outline" size={18} color="#FFFFFF" />
-            <Text className="text-white font-black text-xs uppercase tracking-wider">
-              {paymentMethod === 'chapa' ? 'Proceed to Chapa Payment' : 'Place Order Now'}
+            <Text className="text-white font-black text-sm uppercase tracking-wider">
+              Place Order for Approval
             </Text>
           </TouchableOpacity>
 
