@@ -1,4 +1,5 @@
 import './src/global.css';
+import './src/utils/webAlert';
 import React, { useContext, useEffect } from 'react';
 import { View, Text, ActivityIndicator, Platform, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';

@@ -61,10 +61,8 @@ export default function LoginScreen() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: googleUser.email,
+          accessToken: token,
           name: googleUser.name,
-          googleId: googleUser.id,
-          profileImage: googleUser.picture,
         }),
       });
 
@@ -112,7 +110,7 @@ export default function LoginScreen() {
       setIsLoading(false);
 
       if (!response.ok) {
-        setLoginError('invalid email or password');
+        setLoginError(response.status === 403 ? data.message : 'invalid email or password');
         return;
       }
 

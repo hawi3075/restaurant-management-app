@@ -3,7 +3,15 @@ import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, ActivityInd
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io } from 'socket.io-client';
-import { BACKEND_URL } from '../../api/backend';
+import { BACKEND_URL, resolveImage } from '../../api/backend';
+
+// What the customer reads for each step of their order
+const STATUS_LABELS = {
+  Pending: 'Waiting for waiter approval',
+  AwaitingPaymentApproval: 'Waiting for waiter approval',
+  Confirmed: 'Ordered successfully',
+  Preparing: 'Being prepared',
+};
 
 export default function OrderHistoryScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState('active'); // 'active' or 'history'
@@ -23,15 +31,11 @@ export default function OrderHistoryScreen({ route, navigation }) {
   useEffect(() => {
     fetchUserOrders();
 
-    const socket = io(BACKEND_URL);
-
-    socket.on('order_status_updated', () => {
-      fetchUserOrders();
+    const socket = io(BACKEND_URL, {
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
-
-    socket.on('new_kitchen_order', () => {
-      fetchUserOrders();
-    });
+    socket.on('order_status_updated', fetchUserOrders);
+    socket.on('order_payment_updated', fetchUserOrders);
 
     return () => {
       socket.disconnect();
@@ -198,12 +202,13 @@ export default function OrderHistoryScreen({ route, navigation }) {
               let firstItemImage = 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=400&q=80';
               
               // Robust check for images across different database naming conventions
+              if (order.orderItems?.length > 0) {
+                itemNames = order.orderItems.map(i => `${i.quantity || 1}x ${i.name || i.menuItem?.name || 'Dish'}`).join(', ');
+              }
               if (order.image || order.imageUrl || order.img || order.photo) {
                 firstItemImage = order.image || order.imageUrl || order.img || order.photo;
               } else if (order.orderItems && order.orderItems.length > 0) {
                 const firstItem = order.orderItems[0];
-                itemNames = order.orderItems.map(i => `${i.quantity || 1}x ${i.name || i.menuItem?.name || 'Dish'}`).join(', ');
-                
                 firstItemImage = 
                   firstItem.image || 
                   firstItem.imageUrl || 
@@ -233,6 +238,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
 
               const totalVal = Number(order.totalAmount ?? (typeof order.total === 'string' ? order.total.replace('$', '').replace('ETB', '').trim() : order.total) ?? 0);
               const orderStatus = order.status || 'Pending';
+              const isWaiting = ['Preparing', 'Pending', 'AwaitingPaymentApproval'].includes(orderStatus);
 
               return (
                 <View key={uniqueKey} className="bg-white rounded-2xl border border-[#EAE3DE] p-4 mb-3 shadow-xs">
@@ -241,16 +247,16 @@ export default function OrderHistoryScreen({ route, navigation }) {
                       <Text className="text-xs font-black text-[#1F130D]">{orderIdDisplay}</Text>
                       <Text className="text-[9px] text-gray-400">{orderDate}</Text>
                     </View>
-                    <View className={`px-2.5 py-1 rounded-full ${orderStatus === 'Preparing' || orderStatus === 'Pending' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : 'bg-green-50 border border-green-200'}`}>
-                      <Text className={`text-[9px] font-bold ${orderStatus === 'Preparing' || orderStatus === 'Pending' ? 'text-[#B8520B]' : 'text-green-600'}`}>
-                        {orderStatus}
+                    <View className={`px-2.5 py-1 rounded-full ${isWaiting ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : 'bg-green-50 border border-green-200'}`}>
+                      <Text className={`text-[9px] font-bold ${isWaiting ? 'text-[#B8520B]' : 'text-green-600'}`}>
+                        {STATUS_LABELS[orderStatus] || orderStatus}
                       </Text>
                     </View>
                   </View>
 
                   <View className="flex-row items-center mb-3">
                     <Image 
-                      source={{ uri: firstItemImage }} 
+                      source={{ uri: resolveImage(firstItemImage) }} 
                       className="w-14 h-14 rounded-xl mr-3 bg-gray-100 border border-[#EAE3DE]" 
                     />
                     <View className="flex-1">

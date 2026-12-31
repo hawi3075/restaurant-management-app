@@ -54,10 +54,8 @@ export default function SignupScreen({ navigation }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: googleUser.email,
+          accessToken: token,
           name: googleUser.name,
-          googleId: googleUser.id,
-          profileImage: googleUser.picture,
         }),
       });
 

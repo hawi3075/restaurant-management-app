@@ -5,18 +5,21 @@ import {
   Package, MessageSquareText, Star, Crown, LogOut, Menu, RefreshCw,
   Search, Plus, Trash2, CheckCircle2, XCircle, Eye, EyeOff, Moon, Sun,
   ArrowLeft, X,
-  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell
+  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell, Wallet
 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://restaurant-management-app-wqmp.onrender.com')).replace(/\/$/, '');
 
 const translations = {
-  English: { Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
-  Amharic: { Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
-  'Afaan Oromo': { Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
+  English: { Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Revenue:'Revenue', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
+  Amharic: { Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', Revenue:'ገቢ', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
+  'Afaan Oromo': { Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', Revenue:'Galii', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
 };
 
 function t(language, text) { return translations[language]?.[text] || text; }
+// Uploaded dish photos arrive as links relative to the backend
+const imageUrl = value => (value?.startsWith('/') ? `${API}${value}` : value);
+
 function notify(message, type = 'success') { window.dispatchEvent(new CustomEvent('mead-toast', { detail: { message, type } })); }
 
 function getSession() {
@@ -31,7 +34,15 @@ async function api(path, options = {}) {
     headers: { 'Content-Type': 'application/json', Authorization: session?.token ? `Bearer ${session.token}` : '', ...(options.headers || {}) }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || data.error || 'Request failed');
+  if (response.status === 401) {
+    localStorage.removeItem('mead_admin_session');
+    window.location.assign('/login');
+  }
+  if (!response.ok) {
+    const message = data.message || data.error || 'Request failed';
+    if (options.method) notify(message, 'error');
+    throw new Error(message);
+  }
   return data;
 }
 
@@ -109,6 +120,24 @@ function useAdminPreferences() {
   return { theme, setTheme, language, setLanguage };
 }
 
+// Messages from the cashier about missing money. Checked every 30 seconds.
+function useOpenReports() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const check = () => api('/api/admin/reports/open-count').then(data => {
+      const seen = Number(sessionStorage.getItem('mead_open_reports') || 0);
+      if (data.count > seen) notify('The cashier reported missing money. See Revenue.', 'error');
+      sessionStorage.setItem('mead_open_reports', data.count);
+      setCount(data.count);
+    }).catch(() => {});
+    check();
+    const timer = setInterval(check, 30000);
+    window.addEventListener('mead-reports', check);
+    return () => { clearInterval(timer); window.removeEventListener('mead-reports', check); };
+  }, []);
+  return count;
+}
+
 function Shell({ children }) {
   const session = getSession();
   const navigate = useNavigate();
@@ -121,10 +150,12 @@ function Shell({ children }) {
     return () => window.removeEventListener('mead-toast', showToast);
   }, []);
   const { theme, setTheme, language, setLanguage } = useAdminPreferences();
+  const openReports = useOpenReports();
   const [profile, setProfile] = useState(() => JSON.parse(localStorage.getItem('mead_profile') || 'null') || session?.user || {});
   const nav = useMemo(() => {
     const base = [
       ['Dashboard', '/dashboard', LayoutDashboard], ['Orders', '/orders', ReceiptText],
+      ['Revenue', '/revenue', Wallet],
       ['Customers', '/users', Users], ['Staff', '/staff', ShieldCheck],
       ['Menu', '/menu', UtensilsCrossed], ['Inventory', '/inventory', Package],
       ['Support', '/support', MessageSquareText], ['Reviews', '/reviews', Star]
@@ -152,7 +183,7 @@ function Shell({ children }) {
   return <div className="app-shell">
     <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
       <div className="side-brand"><div className="brand-mark small">M</div><div><strong>Mead</strong><span>Administration</span></div></div>
-      <nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} onClick={() => setMobileNav(false)}><Icon size={18} /><span>{t(language, label)}</span></NavLink>)}</nav>
+      <nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} onClick={() => setMobileNav(false)}><Icon size={18} /><span>{t(language, label)}</span>{path === '/revenue' && openReports > 0 && <em className="nav-count">{openReports}</em>}</NavLink>)}</nav>
       <div className="side-user"><button className="side-profile-button" onClick={() => setProfileOpen(true)}><div className="avatar">{profile?.image ? <img src={profile.image} alt="" /> : session?.user?.name?.[0] || 'A'}</div><div><strong>{profile?.name || session?.user?.name || 'Admin'}</strong><span>{session?.user?.role || 'admin'}</span></div></button><button onClick={logout} title="Sign out"><LogOut size={17} /></button></div>
     </aside>
     <main className="main-area">
@@ -273,25 +304,25 @@ function StaffPage() {
   const filtered = staff.filter(user => `${user.name} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()));
   return <Page title="Staff" subtitle="Create and manage restaurant staff accounts." action={<div className="page-actions"><button className="primary-button compact" onClick={() => { setEditing(null); setForm({ name:'', email:'', role:'waiter', phone:'', password:'Staff123!', startTime:'08:00', endTime:'16:00' }); setStaffOpen(true); }}><Plus size={16} /> Add staff</button><button className="icon-button" onClick={load}><RefreshCw size={18} /></button></div>}>
     <Modal open={staffOpen} title={editing ? 'Edit staff member' : 'Add staff member'} subtitle="Create a new restaurant staff account." onClose={() => setStaffOpen(false)}><form className="profile-form" onSubmit={create}><div className="form-grid"><label>Full name<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Staff name" /></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form,email:e.target.value})} placeholder="staff@meadrestaurant.com" /></label><label>Phone number<input value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="Phone number" /></label><label>Role<select value={form.role} onChange={e => setForm({...form,role:e.target.value})}><option value="waiter">Waiter</option><option value="kitchen">Chef / Kitchen</option><option value="driver">Delivery driver</option><option value="cashier">Cashier</option></select></label><label>Shift start<input type="time" value={form.startTime} onChange={e => setForm({...form,startTime:e.target.value})} /></label><label>Shift end<input type="time" value={form.endTime} onChange={e => setForm({...form,endTime:e.target.value})} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setStaffOpen(false)}>Cancel</button><button className="primary-button compact"><Plus size={16} /> Add staff</button></div></form></Modal>
-    <SearchBar value={search} onChange={setSearch} placeholder="Search staff" />{loading ? <Loading /> : <div className="data-table staff-table"><TableHead columns={['No.', 'Name', 'Email', 'Role', 'Shift', 'Status', 'Actions']} />{filtered.map((user, index) => <div className="data-row" key={user._id}><span className="row-number soft">{String(index + 1).padStart(2, '0')}</span><b>{user.name}</b><span>{user.email}</span><span>{user.role}</span><span>{user.shift || '09:00 - 17:00'}</span><button className={`status-toggle ${user.active ? 'on' : ''}`} onClick={() => toggle(user)}><span></span><b>{user.active ? 'Active' : 'Inactive'}</b></button><div className="row-actions"><button onClick={() => { setEditing(user); const [startTime,endTime]=(user.shift||'09:00 - 17:00').split(' - ').map(value=>value.trim()); setForm({ name:user.name||'', email:user.email||'', role:user.role||'waiter', phone:user.phone||'', password:'Staff123!', startTime:startTime||'09:00', endTime:endTime||'17:00' }); setStaffOpen(true); }} title="Edit staff"><Edit3 size={16}/></button><button onClick={() => setConfirm({ _id:user._id, name:user.name })}><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove}/>
+    <SearchBar value={search} onChange={setSearch} placeholder="Search staff" />{loading ? <Loading /> : <div className="data-table staff-table"><TableHead columns={['No.', 'Name', 'Email', 'Role', 'Shift', 'Status', 'Actions']} />{filtered.map((user, index) => <div className="data-row" key={user._id}><span className="row-number soft">{String(index + 1).padStart(2, '0')}</span><b>{user.name}</b><span>{user.email}</span><span>{user.role}</span><span>{user.shift || '09:00 - 17:00'}</span><button className={`status-toggle ${user.active ? 'on' : ''}`} onClick={() => toggle(user)}><span></span><b>{user.active ? 'Active' : 'Inactive'}</b></button><div className="row-actions"><button onClick={() => { setEditing(user); const [startTime,endTime]=(user.shift||'09:00 - 17:00').split(' - ').map(value=>value.trim()); setForm({ name:user.name||'', email:user.email||'', role:user.role||'waiter', phone:user.phone||'', password:'', startTime:startTime||'09:00', endTime:endTime||'17:00' }); setStaffOpen(true); }} title="Edit staff"><Edit3 size={16}/></button><button onClick={() => setConfirm({ _id:user._id, name:user.name })}><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove}/>
   </Page>;
 }
 
 function MenuPage() {
   const [items, setItems] = useState([]); const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const [menuOpen, setMenuOpen] = useState(false); const [confirm, setConfirm] = useState(null); const [editing, setEditing] = useState(null); const [view, setView] = useState(() => localStorage.getItem('mead_menu_view') || 'grid');
-  const [form, setForm] = useState({ name:'', description:'', price:'', category:'Main', image:'' });
+  const [form, setForm] = useState({ name:'', description:'', price:'', category:'Lunch', style:'Traditional', image:'' });
   const load = () => { setLoading(true); api('/api/menu').then(setItems).catch(() => setItems([])).finally(() => setLoading(false)); };
   useEffect(load, []);
-  const openCreate = () => { setEditing(null); setForm({ name:'', description:'', price:'', category:'Main', image:'' }); setMenuOpen(true); };
-  const openEdit = item => { setEditing(item); setForm({ name:item.name||'', description:item.description||item.desc||'', price:String(item.price||0), category:item.category||'Main', image:item.image||'' }); setMenuOpen(true); };
+  const openCreate = () => { setEditing(null); setForm({ name:'', description:'', price:'', category:'Lunch', style:'Traditional', image:'' }); setMenuOpen(true); };
+  const openEdit = item => { setEditing(item); setForm({ name:item.name||'', description:item.description||item.desc||'', price:String(item.price||0), category:item.category||'Lunch', style:item.style||'Modern', image:item.image||'' }); setMenuOpen(true); };
   const save = async event => { event.preventEvent?.(); event.preventDefault(); if (editing) await api(`/api/menu/${editing._id}`, { method:'PUT', body:JSON.stringify({...form, price:Number(form.price)}) }); else await api('/api/menu', { method:'POST', body:JSON.stringify({...form, price:Number(form.price)}) }); setMenuOpen(false); setEditing(null); notify(editing ? 'Dish updated successfully' : 'Dish added successfully'); load(); };
   const remove = async () => { await api(`/api/menu/${confirm._id}`, {method:'DELETE'}); setConfirm(null); notify('Dish deleted successfully'); load(); };
   const filtered = items.filter(item => `${item.name} ${item.category}`.toLowerCase().includes(search.toLowerCase()));
   const setViewMode = mode => { setView(mode); localStorage.setItem('mead_menu_view', mode); };
   const handleUpload = event => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setForm({...form, image:reader.result}); reader.readAsDataURL(file); };
   return <Page title="Menu" subtitle="Manage dishes, prices, categories, and images." action={<div className="page-actions"><button className="primary-button compact" onClick={openCreate}><Plus size={16}/> Add dish</button><div className="view-toggle"><button className={view === 'list' ? 'active' : ''} onClick={() => setViewMode('list')}><List size={17}/></button><button className={view === 'grid' ? 'active' : ''} onClick={() => setViewMode('grid')}><Grid2X2 size={17}/></button></div><button className="icon-button" onClick={load}><RefreshCw size={18}/></button></div>}>
-    <Modal open={menuOpen} title={editing ? 'Edit dish' : 'Add dish'} subtitle="Use an image URL or upload an image from your device." onClose={() => setMenuOpen(false)}><form className="profile-form" onSubmit={save}><div className="dish-preview">{form.image ? <img src={form.image} alt="Dish preview" /> : <UtensilsCrossed size={28}/>}</div><div className="form-grid"><label>Dish name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Dish name" /></label><label>Price (ETB)<input required type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.00" /></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Main</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Fast Food</option><option>Drinks</option><option>Desserts</option></select></label><label>Image URL<input value={form.image?.startsWith('data:') ? '' : form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="https://..." /></label><label className="full-span">Description<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe the dish" /></label><label className="full-span upload-label">Upload image<input type="file" accept="image/*" onChange={handleUpload} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setMenuOpen(false)}>Cancel</button><button className="primary-button compact">{editing?'Save changes':'Add dish'}</button></div></form></Modal>
-    <SearchBar value={search} onChange={setSearch} placeholder="Search menu" />{loading?<Loading/>:<div className={view === 'grid' ? 'card-grid' : 'menu-list'}>{filtered.map(item=><article className="menu-card" key={item._id}><div className="menu-thumb" style={item.image?{backgroundImage:`url(${item.image})`}:undefined}>{!item.image&&<UtensilsCrossed/>}</div><div><p>{item.category}</p><h3>{item.name}</h3><span>{item.description}</span><footer><strong>ETB {Number(item.price||0).toFixed(2)}</strong><div><button onClick={()=>openEdit(item)} title="Edit dish"><Edit3 size={16}/></button><button onClick={()=>setConfirm({_id:item._id,name:item.name})} title="Delete dish"><Trash2 size={16}/></button></div></footer></div></article>)}</div>}<ConfirmModal confirm={confirm} onCancel={()=>setConfirm(null)} onConfirm={remove}/></Page>;
+    <Modal open={menuOpen} title={editing ? 'Edit dish' : 'Add dish'} subtitle="Use an image URL or upload an image from your device." onClose={() => setMenuOpen(false)}><form className="profile-form" onSubmit={save}><div className="dish-preview">{form.image ? <img src={imageUrl(form.image)} alt="Dish preview" /> : <UtensilsCrossed size={28}/>}</div><div className="form-grid"><label>Dish name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Dish name" /></label><label>Price (ETB)<input required type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="0.00" /></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Fast Food</option><option>Drinks</option><option>Desserts</option></select></label><label>Style<select value={form.style} onChange={e=>setForm({...form,style:e.target.value})}><option>Traditional</option><option>Modern</option></select></label><label>Image URL<input value={form.image?.startsWith('data:') ? '' : form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="https://..." /></label><label className="full-span">Description<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe the dish" /></label><label className="full-span upload-label">Upload image<input type="file" accept="image/*" onChange={handleUpload} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setMenuOpen(false)}>Cancel</button><button className="primary-button compact">{editing?'Save changes':'Add dish'}</button></div></form></Modal>
+    <SearchBar value={search} onChange={setSearch} placeholder="Search menu" />{loading?<Loading/>:<div className={view === 'grid' ? 'card-grid' : 'menu-list'}>{filtered.map(item=><article className="menu-card" key={item._id}><div className="menu-thumb" style={item.image?{backgroundImage:`url("${imageUrl(item.image)}")`}:undefined}>{!item.image&&<UtensilsCrossed/>}</div><div><p>{item.category}</p><h3>{item.name}</h3><span>{item.description}</span><footer><strong>ETB {Number(item.price||0).toFixed(2)}</strong><div><button onClick={()=>openEdit(item)} title="Edit dish"><Edit3 size={16}/></button><button onClick={()=>setConfirm({_id:item._id,name:item.name})} title="Delete dish"><Trash2 size={16}/></button></div></footer></div></article>)}</div>}<ConfirmModal confirm={confirm} onCancel={()=>setConfirm(null)} onConfirm={remove}/></Page>;
 }
 
 function InventoryPage() {
@@ -304,6 +335,33 @@ function InventoryPage() {
   return <Page title="Inventory" subtitle="Track ingredients, quantities, units, and suppliers." action={<div className="page-actions"><button className="primary-button compact" onClick={openCreate}><Plus size={16}/> Add inventory</button><button className="icon-button" onClick={load}><RefreshCw size={18}/></button></div>}>
     <Modal open={inventoryOpen} title={editing?'Edit inventory item':'Add inventory item'} subtitle="Update stock information and supplier details." onClose={()=>setInventoryOpen(false)}><form className="profile-form" onSubmit={save}><div className="form-grid"><label>Ingredient name<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ingredient" /></label><label>Quantity<input required type="number" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})} /></label><label>Unit<select value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}><option value="pcs">Pieces</option><option value="kg">Kilograms</option><option value="g">Grams</option><option value="l">Litres</option><option value="pack">Packs</option></select></label><label>Supplier<input value={form.supplier} onChange={e=>setForm({...form,supplier:e.target.value})} placeholder="Supplier name" /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setInventoryOpen(false)}>Cancel</button><button className="primary-button compact">{editing?'Save changes':'Add item'}</button></div></form></Modal>
     {loading?<Loading/>:<div className="data-table inventory-table"><TableHead columns={['No.','Ingredient','Quantity','Unit','Supplier','Actions']}/>{items.map((item,index)=><div className="data-row" key={item._id}><span className="row-number soft">{String(index+1).padStart(2,'0')}</span><b>{item.ingredientName}</b><strong>{item.quantity}</strong><span>{item.unit}</span><span>{item.supplier||'—'}</span><div className="row-actions"><button onClick={()=>openEdit(item)} title="Edit"><Edit3 size={16}/></button><button onClick={()=>setConfirm({_id:item._id,name:item.ingredientName})} title="Delete"><Trash2 size={16}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={()=>setConfirm(null)} onConfirm={remove}/></Page>;
+}
+
+const money = value => `ETB ${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+function RevenuePage() {
+  const [data, setData] = useState(null); const [loading, setLoading] = useState(true);
+  const load = () => { setLoading(true); api('/api/admin/revenue').then(setData).catch(() => setData(null)).finally(() => setLoading(false)); };
+  useEffect(load, []);
+  const resolve = async report => {
+    await api(`/api/admin/reports/${report._id}`, { method: 'PUT', body: JSON.stringify({ status: 'Resolved' }) });
+    notify('Report marked as resolved'); window.dispatchEvent(new Event('mead-reports')); load();
+  };
+  const cards = data ? [
+    ['Total revenue', data.total, 'Confirmed by cashier'],
+    ["Today's revenue", data.today, `${data.todayCount} receipts today`],
+    ['With waiters', data.waiting, 'Not given to cashier yet'],
+    ['Missing money', data.missing, 'Reported by cashier'],
+    ['Served, not paid', data.unpaid, 'No money recorded']
+  ] : [];
+  return <Page title="Revenue" subtitle="Money confirmed by the cashier." action={<button className="icon-button" onClick={load}><RefreshCw size={18} /></button>}>
+    {loading ? <Loading /> : !data ? <div className="empty">Could not load revenue.</div> : <>
+      <section className="stat-grid">{cards.map(([label, value, unit]) => <article className="stat-card" key={label}><p>{label}</p><strong>{money(value)}</strong><span>{unit}</span></article>)}</section>
+      {data.reports.length > 0 && <section className="revenue-section"><h3>Messages from cashier</h3><div className="ticket-list">{data.reports.map(report => <article className="ticket" key={report._id}><header><div><strong>{report.cashierName}</strong><span>{new Date(report.createdAt).toLocaleString()}</span></div><em>{report.status}</em></header><h3>{report.waiterName} is short {money(report.expected - report.received)}</h3><p>ORD-{String(report.order).slice(-6).toUpperCase()}: expected {money(report.expected)}, received {money(report.received)}.{report.note && ` "${report.note}"`}</p>{report.status === 'Open' && <button className="primary-button compact" onClick={() => resolve(report)}>Mark as resolved</button>}</article>)}</div></section>}
+      <section className="revenue-section"><h3>Today by waiter</h3>{data.waiters.length ? <div className="data-table revenue-waiters"><TableHead columns={['Waiter', 'Collected', 'Confirmed', 'Waiting', 'Missing', 'Not paid']} />{data.waiters.map(waiter => <div className="data-row" key={waiter.id}><b>{waiter.name}</b><span>{money(waiter.collected)}</span><span>{money(waiter.confirmed)}</span><span>{money(waiter.waiting)}</span><span className={waiter.missing > 0 ? 'bad' : ''}>{money(waiter.missing)}</span><span>{money(waiter.unpaid)}</span></div>)}</div> : <div className="empty">No money collected today.</div>}</section>
+      <section className="revenue-section"><h3>Cashier receipts</h3>{data.receipts.length ? <div className="data-table revenue-receipts"><TableHead columns={['Order', 'Food', 'Waiter', 'Cashier', 'Date', 'Received']} />{data.receipts.map(receipt => <div className="data-row" key={receipt.orderId}><b>ORD-{String(receipt.orderId).slice(-6).toUpperCase()}</b><span>{receipt.items}</span><span>{receipt.waiterName}</span><span>{receipt.cashierName}</span><span>{receipt.acceptedAt ? new Date(receipt.acceptedAt).toLocaleString() : ''}</span><b className={receipt.amount < receipt.expected ? 'bad' : ''}>{money(receipt.amount)}</b></div>)}</div> : <div className="empty">The cashier has not confirmed any money yet.</div>}</section>
+    </>}
+  </Page>;
 }
 
 function SupportPage() {
@@ -340,6 +398,7 @@ export default function App() {
     <Route path="/login" element={<Login />} />
     <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
     <Route path="/orders" element={<Protected><OrdersPage /></Protected>} />
+    <Route path="/revenue" element={<Protected><RevenuePage /></Protected>} />
     <Route path="/users" element={<Protected><UsersPage /></Protected>} />
     <Route path="/staff" element={<Protected><StaffPage /></Protected>} />
     <Route path="/menu" element={<Protected><MenuPage /></Protected>} />

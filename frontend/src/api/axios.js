@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { BACKEND_URL } from './backend';
 
-// Live production URL on Render
+// Live production URL on Render unless EXPO_PUBLIC_API_URL overrides it
 const API = axios.create({
-  baseURL: 'https://restaurant-management-app-wqmp.onrender.com/api',
+  baseURL: `${BACKEND_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },

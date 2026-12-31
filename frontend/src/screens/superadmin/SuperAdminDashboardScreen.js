@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
+import { authHeaders } from '../../api/auth';
 
 export default function SuperAdminDashboardScreen() {
   const [admins, setAdmins] = useState([]);
@@ -11,7 +12,7 @@ export default function SuperAdminDashboardScreen() {
 
   const loadAdmins = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/staff`);
+      const response = await fetch(`${BACKEND_URL}/api/staff`, { headers: await authHeaders() });
       const data = await response.json();
       if (data.success) {
         setAdmins((data.staff || []).filter(user => ['admin', 'superadmin'].includes(String(user.role).toLowerCase())));
@@ -28,7 +29,7 @@ export default function SuperAdminDashboardScreen() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/staff`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ name: name.trim(), email: email.trim(), password, role: 'admin', phone: '' })
       });
       const data = await response.json();
@@ -45,7 +46,7 @@ export default function SuperAdminDashboardScreen() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/staff/${admin._id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(changes)
       });
       if (response.ok) await loadAdmins();
@@ -58,7 +59,7 @@ export default function SuperAdminDashboardScreen() {
     Alert.alert('Remove admin?', `Remove ${admin.name}?`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: async () => {
-        await fetch(`${BACKEND_URL}/api/staff/${admin._id}`, { method: 'DELETE' });
+        await fetch(`${BACKEND_URL}/api/staff/${admin._id}`, { method: 'DELETE', headers: await authHeaders() });
         await loadAdmins();
       } }
     ]);

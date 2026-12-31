@@ -49,13 +49,14 @@ export default function WaiterDashboardScreen({ route, navigation }) {
     });
 
     socket.on('new_order_placed', (newOrder) => {
-      showAlertBanner(`New dine-in order received for ${newOrder?.table?.tableNumber || newOrder?.table || 'a table'}`);
+      if (newOrder?.serviceType === 'delivery') return;
+      showAlertBanner(`New dine-in order received for table ${newOrder?.table?.tableNumber || newOrder?.tableNumber || 'N/A'}`);
       fetchOrders();
     });
 
     socket.on('dine_in_order_ready', (updatedOrder) => {
-      const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || updatedOrder?.table || 'a table';
-      showAlertBanner(`Food READY at ${tableNum} — please serve now!`);
+      const tableNum = updatedOrder?.table?.tableNumber || updatedOrder?.tableNumber || 'N/A';
+      showAlertBanner(`Food READY for table ${tableNum} — please serve now!`);
       fetchOrders();
     });
 
@@ -147,11 +148,13 @@ export default function WaiterDashboardScreen({ route, navigation }) {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.7,
+        quality: 0.5,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        setWaiterImage(result.assets[0].uri);
+        const { base64, mimeType, uri } = result.assets[0];
+        setWaiterImage(base64 ? `data:${mimeType || 'image/jpeg'};base64,${base64}` : uri);
       }
     } catch (error) {
       console.error('Image Picker Error:', error);
@@ -206,8 +209,8 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       const rawOrders = Array.isArray(data) ? data : (data.orders || []);
 
       const mapped = rawOrders.map((order, index) => {
-        const customerName = order.customer?.name || order.customerName || 'Table Guest';
-        const tableNumber = order.table?.tableNumber || order.tableNumber || order.table || 'Table 1';
+        const customerName = order.customerName || order.customer?.name || 'Table Guest';
+        const tableNumber = `Table ${order.table?.tableNumber || order.tableNumber || 'N/A'}`;
         
         const orderItems = (order.orderItems || order.items || []).map(item => {
           const qty = Number(item.quantity) || 1;
@@ -223,7 +226,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
         const finalTotal = Number(order.totalAmount || order.total || calculatedTotal || 0);
 
         const serviceType = order.serviceType || order.orderType || '';
-        const isDelivery = serviceType === 'delivery' || !!order.deliveryAddress || !!order.shippingAddress;
+        const isDelivery = serviceType === 'delivery';
 
         let mappedStatus = 'Pending';
         if (order.status === 'Ready' || order.status === 'Ready for Pickup') mappedStatus = 'Ready';

@@ -2,81 +2,83 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const { MANAGERS, STAFF, ROLES, normalizeRole, requireRole, manageError } = require('../middleware/auth');
+const { publicUser, emailTaken, validEmail } = require('../utils/profile');
+
+router.use(requireRole(...MANAGERS));
 
 // Get all staff (exclude customers)
 router.get('/', async (req, res) => {
-  try {
-    const staff = await User.find({ role: { $ne: 'customer' } }).select('-password');
-    return res.status(200).json({ success: true, staff });
-  } catch (error) {
-    console.error('Get staff error:', error);
-    return res.status(500).json({ message: 'Server error fetching staff.' });
-  }
+  const staff = await User.find({ role: { $ne: 'customer' } }).select('-password');
+  res.json({ success: true, staff });
 });
 
 // Create staff member
 router.post('/', async (req, res) => {
-  try {
-    const { name, email, password, role, phone } = req.body;
-    if (!name || !email || !password || !role) {
-      return res.status(400).json({ message: 'Missing required fields.' });
-    }
-
-    const existing = await User.findOne({ email });
-    if (existing) return res.status(400).json({ message: 'User already exists.' });
-
-    const salt = await bcrypt.genSalt(10);
-    const hashed = await bcrypt.hash(password, salt);
-
-    const user = new User({ name, email, password: hashed, role: role.toLowerCase(), phone: phone || '', active: true });
-    await user.save();
-
-    return res.status(201).json({ success: true, user: { id: user._id, name: user.name, email: user.email, role: user.role, phone: user.phone, active: user.active } });
-  } catch (error) {
-    console.error('Create staff error:', error);
-    return res.status(500).json({ message: 'Server error creating staff.' });
+  const { name, email, password, phone, shift } = req.body;
+  const role = normalizeRole(req.body.role);
+  if (![name, email, password, req.body.role].every((value) => typeof value === 'string' && value.trim())) {
+    return res.status(400).json({ message: 'Missing required fields.' });
   }
+  if (!validEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address.' });
+  if (!STAFF.includes(role)) return res.status(400).json({ message: `Unknown staff role "${req.body.role}".` });
+  if (password.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+
+  const denied = manageError(req.user, null, role);
+  if (denied) return res.status(403).json({ message: denied });
+  if (await emailTaken(email.trim())) return res.status(400).json({ message: 'User already exists.' });
+
+  const user = await User.create({
+    name: name.trim(),
+    email: email.trim(),
+    password: await bcrypt.hash(password, 10),
+    role,
+    phone: typeof phone === 'string' ? phone.trim() : '',
+    shift: typeof shift === 'string' ? shift : '',
+  });
+  return res.status(201).json({ success: true, user: publicUser(user) });
 });
 
-// Update staff (role, name, phone, active)
+// Update staff
 router.put('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const updates = req.body;
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ message: 'User not found.' });
 
-    if (updates.role) updates.role = updates.role.toLowerCase();
-
-    const user = await User.findById(id);
-    if (!user) return res.status(404).json({ message: 'User not found.' });
-
-    // Prevent changing customers with this route
-    if (user.role === 'customer' && updates.role && updates.role !== 'customer') {
-      // allow promoting customer to staff if needed
-    }
-
-    Object.assign(user, updates);
-    await user.save();
-
-    return res.status(200).json({ success: true, user: { id: user._id, name: user.name, email: user.email, role: user.role, phone: user.phone, active: user.active } });
-  } catch (error) {
-    console.error('Update staff error:', error);
-    return res.status(500).json({ message: 'Server error updating staff.' });
+  const updates = req.body;
+  const role = updates.role ? normalizeRole(updates.role) : null;
+  if (role && !ROLES.includes(role)) return res.status(400).json({ message: `Unknown role "${updates.role}".` });
+  const denied = manageError(req.user, user, role);
+  if (denied) return res.status(403).json({ message: denied });
+  if (String(user._id) === req.user.id && (updates.active === false || (role && role !== req.user.role))) {
+    return res.status(400).json({ message: 'You cannot deactivate or change the role of your own account.' });
   }
+  if (typeof updates.email === 'string' && await emailTaken(updates.email.trim(), user._id)) {
+    return res.status(409).json({ message: 'That email is already in use.' });
+  }
+
+  if (role) user.role = role;
+  if (typeof updates.active === 'boolean') user.active = updates.active;
+  for (const field of ['name', 'email', 'phone', 'shift']) {
+    if (typeof updates[field] === 'string') user[field] = updates[field].trim();
+  }
+  if (typeof updates.password === 'string' && updates.password) {
+    if (updates.password.length < 6) return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    user.password = await bcrypt.hash(updates.password, 10);
+  }
+  await user.save();
+  return res.json({ success: true, user: publicUser(user) });
 });
 
 // Delete staff
 router.delete('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const user = await User.findById(id);
-    if (!user) return res.status(404).json({ message: 'Staff not found.' });
-    if (user.role === 'superadmin') return res.status(403).json({ message: 'The super-admin account cannot be deleted.' });
-    await User.findByIdAndDelete(id);
-    return res.status(200).json({ success: true, message: 'Staff deleted.' });
-  } catch (error) {
-    console.error('Delete staff error:', error);
-    return res.status(500).json({ message: 'Server error deleting staff.' });
-  }
+  const user = await User.findById(req.params.id);
+  if (!user) return res.status(404).json({ message: 'Staff not found.' });
+  if (normalizeRole(user.role) === 'superadmin') return res.status(403).json({ message: 'The super-admin account cannot be deleted.' });
+  if (String(user._id) === req.user.id) return res.status(400).json({ message: 'You cannot delete your own account.' });
+  const denied = manageError(req.user, user);
+  if (denied) return res.status(403).json({ message: denied });
+  await user.deleteOne();
+  return res.json({ success: true, message: 'Staff deleted.' });
 });
 
 module.exports = router;

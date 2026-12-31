@@ -1,37 +1,34 @@
 const express = require('express');
 const router = express.Router();
 const Table = require('../models/Table');
+const { MANAGERS, requireRole } = require('../middleware/auth');
+const { emitToStaff } = require('../utils/realtime');
 
-// GET all tables
 router.get('/', async (req, res) => {
-  try {
-    const tables = await Table.find().sort({ tableNumber: 1 });
-    return res.status(200).json({ success: true, tables });
-  } catch (err) {
-    console.error('Fetch Tables Error:', err);
-    return res.status(500).json({ message: 'Server error while fetching tables.' });
-  }
+  res.json({ success: true, tables: await Table.find().sort({ tableNumber: 1 }) });
 });
 
-// Update table status (PUT /api/tables/:id)
-router.put('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-    const table = await Table.findById(id);
-    if (!table) return res.status(404).json({ message: 'Table not found.' });
-
-    table.status = status || table.status;
-    await table.save();
-
-    const io = req.app.get('io');
-    if (io) io.emit('table_status_updated', { id: table._id, status: table.status, tableNumber: table.tableNumber });
-
-    return res.status(200).json({ success: true, table });
-  } catch (err) {
-    console.error('Update Table Error:', err);
-    return res.status(500).json({ message: 'Server error while updating table.' });
+router.post('/', requireRole(...MANAGERS), async (req, res) => {
+  const { tableNumber, capacity } = req.body;
+  if (await Table.exists({ tableNumber: Number(tableNumber) || -1 })) {
+    return res.status(409).json({ message: `Table ${Number(tableNumber)} already exists.` });
   }
+  const table = await Table.create({ tableNumber, capacity });
+  return res.status(201).json({ success: true, table });
+});
+
+router.put('/:id', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const table = await Table.findById(req.params.id);
+  if (!table) return res.status(404).json({ message: 'Table not found.' });
+  if (req.body.status) table.status = req.body.status;
+  await table.save();
+  emitToStaff(req, 'table_status_updated', { id: table._id, status: table.status, tableNumber: table.tableNumber });
+  return res.json({ success: true, table });
+});
+
+router.delete('/:id', requireRole(...MANAGERS), async (req, res) => {
+  await Table.findByIdAndDelete(req.params.id);
+  res.json({ success: true, message: 'Deleted' });
 });
 
 module.exports = router;

@@ -50,7 +50,8 @@ const seedUsers = async () => {
     ];
 
     for (const u of defaultUsers) {
-      await User.findOneAndUpdate({ email: u.email }, u, { upsert: true, new: true });
+      // Only adds missing accounts: never resets the password of an existing one
+      await User.updateOne({ email: u.email }, { $setOnInsert: u }, { upsert: true });
     }
 
     console.log('✅ Staff accounts created successfully!');

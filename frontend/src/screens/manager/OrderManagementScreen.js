@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import io from 'socket.io-client';
-import { BACKEND_URL } from '../../api/backend';
+import { BACKEND_URL, resolveImage } from '../../api/backend';
+import { authHeaders } from '../../api/auth';
 import FoodImage from '../../components/FoodImage';
 
 export default function OrderManagementScreen({ navigation }) {
@@ -12,7 +13,7 @@ export default function OrderManagementScreen({ navigation }) {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`${BACKEND_URL}/api/admin/orders`);
+      const res = await fetch(`${BACKEND_URL}/api/admin/orders`, { headers: await authHeaders() });
       const data = await res.json();
       if (Array.isArray(data)) {
         setOrders(data);
@@ -30,21 +31,24 @@ export default function OrderManagementScreen({ navigation }) {
     // Establish Socket.io connection for real-time order updates
     const socket = io(BACKEND_URL, {
       transports: ['websocket'],
+      auth: (send) => authHeaders().then((headers) => send({ token: headers.Authorization?.slice(7) })),
     });
 
     socket.on('connect', () => {
       console.log('Connected to socket server for real-time orders');
     });
 
-    socket.on('newOrder', (newOrder) => {
+    socket.on('new_order_placed', (newOrder) => {
       setOrders(prevOrders => [newOrder, ...prevOrders]);
     });
 
-    socket.on('orderUpdated', (updatedOrder) => {
-      setOrders(prevOrders => 
-        prevOrders.map(ord => (ord._id === updatedOrder._id ? updatedOrder : ord))
+    const updateOrder = ({ id, status, paymentStatus }) => {
+      setOrders(prevOrders =>
+        prevOrders.map(ord => (ord._id === id ? { ...ord, status, paymentStatus } : ord))
       );
-    });
+    };
+    socket.on('order_status_updated', updateOrder);
+    socket.on('order_payment_updated', updateOrder);
 
     return () => {
       socket.disconnect();
@@ -155,13 +159,13 @@ export default function OrderManagementScreen({ navigation }) {
                         const foodName = item.name || item.menuItem?.name || item.title || 'Food Item';
                         const foodImage = item.image || item.menuItem?.image || item.img;
                         const qty = item.quantity || item.qty || 1;
-                        const price = item.price || 0;
+                        const price = item.unitPrice || item.price || 0;
 
                         return (
                           <View key={itemIdx} className="flex-row items-center justify-between bg-gray-50 p-2 rounded-2xl border border-gray-100">
                             <View className="flex-row items-center space-x-2.5 flex-1">
                               {foodImage ? (
-                                <FoodImage uri={foodImage} width={160} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#E5E7EB', marginRight: 10 }} />
+                                <FoodImage uri={resolveImage(foodImage)} width={160} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#E5E7EB', marginRight: 10 }} />
                               ) : (
                                 <View className="w-10 h-10 rounded-xl bg-[#FEF7F3] items-center justify-center border border-[#B8520B]/30 mr-2.5">
                                   <Ionicons name="fast-food" size={16} color="#B8520B" />

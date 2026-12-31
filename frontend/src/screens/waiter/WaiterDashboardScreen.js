@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator,
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import io from 'socket.io-client';
-import { BACKEND_URL } from '../../api/backend';
+import { BACKEND_URL, resolveImage } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
 
 export default function WaiterDashboardScreen({ navigation }) {
@@ -29,6 +29,9 @@ export default function WaiterDashboardScreen({ navigation }) {
   const [readyOrders, setReadyOrders] = useState([]); // Food ready from kitchen
   const [acceptedOrders, setAcceptedOrders] = useState([]); // Orders waiter accepted
   const [pendingPayments, setPendingPayments] = useState([]); // Money collection status
+  const [audit, setAudit] = useState(null); // This waiter's money for today
+  const [readyNotice, setReadyNotice] = useState('');
+  const [successTable, setSuccessTable] = useState('');
   
   // Approve Tab State
   const [pendingApprovalOrders, setPendingApprovalOrders] = useState([]);
@@ -40,16 +43,27 @@ export default function WaiterDashboardScreen({ navigation }) {
     fetchPendingApprovals();
     fetchReadyOrders();
     fetchPendingPayments();
+    fetchAudit();
 
     // Socket.io for real-time updates
-    const socket = io(BACKEND_URL);
-    
-    socket.on('new_kitchen_order', () => {
-      fetchPendingApprovals();
+    const socket = io(BACKEND_URL, {
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
     
-    socket.on('order_status_updated', () => {
+    const refresh = () => {
+      fetchPendingApprovals();
       fetchReadyOrders();
+      fetchPendingPayments();
+      fetchAudit();
+    };
+    socket.on('new_order_placed', refresh);
+    socket.on('order_status_updated', refresh);
+    socket.on('order_payment_updated', refresh);
+
+    // The chef marked a dine-in order as ready
+    socket.on('dine_in_order_ready', (order) => {
+      setReadyNotice(`Food is READY for table ${order.table?.tableNumber || order.tableNumber || 'N/A'}. Please serve it now.`);
+      setNewOrderNotification(prev => prev + 1);
     });
 
     return () => socket.disconnect();
@@ -68,12 +82,11 @@ export default function WaiterDashboardScreen({ navigation }) {
   const fetchPendingApprovals = async () => {
     try {
       const token = await AsyncStorage.getItem('token');
-      const response = await fetch(`${BACKEND_URL}/api/orders/cashier/pending`, {
+      const response = await fetch(`${BACKEND_URL}/api/orders/waiter/approvals`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json();
-      const orders = data.orders || [];
-      setPendingApprovalOrders(orders.filter(o => o.paymentStatus === 'Pending'));
+      setPendingApprovalOrders(data.orders || []);
     } catch (error) {
       console.error('Pending approvals fetch error:', error);
     }
@@ -98,13 +111,48 @@ export default function WaiterDashboardScreen({ navigation }) {
   const fetchPendingPayments = async () => {
     try {
       const token = await AsyncStorage.getItem('token');
-      const response = await fetch(`${BACKEND_URL}/api/orders/cashier/pending`, {
+      const response = await fetch(`${BACKEND_URL}/api/orders/waiter/payments`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json();
       setPendingPayments(data.orders || []);
     } catch (error) {
       console.error('Pending payments fetch error:', error);
+    }
+  };
+
+  const fetchAudit = async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const response = await fetch(`${BACKEND_URL}/api/orders/waiter/audit`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) setAudit(data.audit);
+    } catch (error) {
+      console.error('Audit fetch error:', error);
+    }
+  };
+
+  // Sends a change for one order, then reloads the lists
+  const updateOrder = async (orderId, action, body = {}) => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const response = await fetch(`${BACKEND_URL}/api/orders/${orderId}/${action}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body)
+      });
+      if (!response.ok) throw new Error((await response.json()).message);
+      return true;
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Could not update this order');
+      return false;
+    } finally {
+      fetchPendingApprovals();
+      fetchReadyOrders();
+      fetchPendingPayments();
+      fetchAudit();
     }
   };
 
@@ -115,7 +163,6 @@ export default function WaiterDashboardScreen({ navigation }) {
     } else {
       setCart([...cart, { id: item._id, name: item.name, price: item.price, quantity: 1 }]);
     }
-    Alert.alert('Added to Cart', `${item.name} added`);
   };
 
   const removeFromCart = (itemId) => {
@@ -147,16 +194,13 @@ export default function WaiterDashboardScreen({ navigation }) {
       const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
       
       const payload = {
-        customer: user?.id || null,
         tableNumber: tableNumber.trim(),
         customerName: customerName.trim() || 'Walk-in Customer',
         specialInstructions: specialInstructions.trim(),
         serviceType: 'dine-in',
         orderItems: cart.map(c => ({ menuItem: c.id, name: c.name, quantity: c.quantity, unitPrice: c.price })),
         totalAmount,
-        paymentMethod: 'cash',
-        paymentStatus: 'Pending',
-        status: 'Confirmed'
+        paymentMethod: 'cash'
       };
 
       const response = await fetch(`${BACKEND_URL}/api/orders`, {
@@ -165,10 +209,11 @@ export default function WaiterDashboardScreen({ navigation }) {
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) throw new Error('Order failed');
+      if (!response.ok) throw new Error((await response.json()).message || 'Order failed');
       
       // Clear form and cart
       setCart([]);
+      setSuccessTable(tableNumber.trim());
       setTableNumber('');
       setCustomerName('');
       setSpecialInstructions('');
@@ -176,9 +221,6 @@ export default function WaiterDashboardScreen({ navigation }) {
       
       // Show success modal
       setShowSuccessModal(true);
-      
-      // Add notification count
-      setNewOrderNotification(prev => prev + 1);
       
       // Refresh orders
       fetchReadyOrders();
@@ -198,97 +240,24 @@ export default function WaiterDashboardScreen({ navigation }) {
   };
 
   const acceptReadyOrder = async (orderId) => {
-    try {
-      const token = await AsyncStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ status: 'Served' })
-      });
-      
-      Alert.alert('Accepted!', 'Order marked as served');
-      fetchReadyOrders();
-    } catch (error) {
-      Alert.alert('Error', 'Could not accept order');
-    }
+    if (await updateOrder(orderId, 'status', { status: 'Served' })) setReadyNotice('');
   };
 
-  const updateFoodStatus = async (orderId, currentStatus) => {
-    try {
-      const token = await AsyncStorage.getItem('token');
-      let newStatus = 'Served';
-      
-      // Cycle through statuses
-      if (currentStatus === 'Confirmed' || currentStatus === 'Pending') {
-        newStatus = 'Preparing';
-      } else if (currentStatus === 'Preparing') {
-        newStatus = 'Ready';
-      } else if (currentStatus === 'Ready') {
-        newStatus = 'Served';
-      }
-      
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ status: newStatus })
-      });
-      
-      fetchReadyOrders();
-      fetchPendingPayments();
-    } catch (error) {
-      Alert.alert('Error', 'Could not update food status');
-    }
-  };
-
-  const updatePaymentStatus = async (orderId, currentStatus) => {
-    try {
-      const token = await AsyncStorage.getItem('token');
-      let newStatus = 'Approved';
-      
-      // Cycle through payment statuses
-      if (currentStatus === 'Pending') {
-        newStatus = 'Approved';
-      } else if (currentStatus === 'Approved') {
-        newStatus = 'Paid';
-      }
-      
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/payment-approval`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          approved: true,
-          approverId: user?.id,
-          cashierName: user?.name || 'Waiter',
-          paymentStatus: newStatus
-        })
-      });
-      
-      fetchReadyOrders();
-      fetchPendingPayments();
-    } catch (error) {
-      Alert.alert('Error', 'Could not update payment status');
-    }
+  // The customer paid the waiter. This sends the order and amount to the cashier.
+  const collectPayment = (order) => {
+    if (order.paymentStatus !== 'Pending') return;
+    Alert.alert(
+      'Money received?',
+      `Did you receive ETB ${order.totalAmount} for this order? It will be sent to the cashier.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Yes, received', onPress: () => updateOrder(order._id, 'collect-payment') }
+      ]
+    );
   };
 
   const approveCustomerOrder = async (orderId) => {
-    try {
-      const token = await AsyncStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/payment-approval`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          approved: true,
-          approverId: user?.id,
-          cashierName: user?.name || 'Waiter'
-        })
-      });
-      
-      Alert.alert('Approved!', 'Order sent to kitchen');
-      fetchPendingApprovals();
-      fetchReadyOrders();
-    } catch (error) {
-      Alert.alert('Error', 'Could not approve order');
-    }
+    if (await updateOrder(orderId, 'approve')) Alert.alert('Approved!', 'Order sent to kitchen');
   };
 
   const categories = ['All', ...new Set(menuItems.map(item => item.category).filter(Boolean))];
@@ -357,6 +326,21 @@ export default function WaiterDashboardScreen({ navigation }) {
         </View>
       </View>
 
+      {/* Food ready notice from the chef */}
+      {readyNotice ? (
+        <TouchableOpacity
+          onPress={() => {
+            setReadyNotice('');
+            setNewOrderNotification(0);
+            setActiveTab('status');
+          }}
+          className="mx-5 mt-3 bg-[#FEF7F3] border border-[#B8520B] rounded-xl p-3 flex-row items-center"
+        >
+          <Ionicons name="notifications" size={18} color="#B8520B" />
+          <Text className="text-sm font-bold text-[#B8520B] ml-2 flex-1">{readyNotice}</Text>
+        </TouchableOpacity>
+      ) : null}
+
       {/* Tab Content */}
       <ScrollView className="flex-1 px-5 pt-4 pb-20">
         
@@ -387,7 +371,7 @@ export default function WaiterDashboardScreen({ navigation }) {
                 return (
                   <View key={idx} className="w-[48%] bg-white rounded-2xl mb-3 overflow-hidden border border-[#EAE3DE] shadow-sm">
                     <Image 
-                      source={{ uri: item.image || item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }}
+                      source={{ uri: resolveImage(item.image || item.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400' }}
                       className="w-full h-32 bg-gray-100"
                       resizeMode="cover"
                     />
@@ -487,7 +471,7 @@ export default function WaiterDashboardScreen({ navigation }) {
                       <View className="flex-row justify-between items-center mb-4">
                         <View>
                           <Text className="text-xl font-black text-[#1F130D]">
-                            🍽️ Table {order.tableNumber || order.table?.tableNumber || 'N/A'}
+                            {order.serviceType === 'delivery' ? '🛵 Delivery' : `🍽️ Table ${order.tableNumber || order.table?.tableNumber || 'N/A'}`}
                           </Text>
                           <Text className="text-sm text-gray-500 mt-1">
                             Order #{String(order._id).slice(-6)}
@@ -500,13 +484,10 @@ export default function WaiterDashboardScreen({ navigation }) {
 
                       {/* Two Status Lines */}
                       <View className="space-y-3">
-                        {/* Line 1: Food Status - CLICKABLE */}
-                        <TouchableOpacity 
-                          onPress={() => updateFoodStatus(order._id, order.status)}
-                          className="bg-blue-50 border-2 border-blue-200 rounded-xl p-3 active:bg-blue-100"
-                        >
+                        {/* Line 1: Food Status - updated by the chef */}
+                        <View className="bg-blue-50 border-2 border-blue-200 rounded-xl p-3">
                           <View className="flex-row items-center justify-between">
-                            <Text className="text-xs font-bold text-blue-600 uppercase">Food Status (Tap to Update)</Text>
+                            <Text className="text-xs font-bold text-blue-600 uppercase">Food Status</Text>
                             <View className={`px-3 py-1.5 rounded-lg ${
                               order.status === 'Ready' ? 'bg-green-500' :
                               order.status === 'Preparing' ? 'bg-yellow-500' :
@@ -523,15 +504,16 @@ export default function WaiterDashboardScreen({ navigation }) {
                               </Text>
                             </View>
                           </View>
-                        </TouchableOpacity>
+                        </View>
 
                         {/* Line 2: Payment Status - CLICKABLE */}
                         <TouchableOpacity 
-                          onPress={() => updatePaymentStatus(order._id, order.paymentStatus)}
+                          onPress={() => collectPayment(order)}
+                          disabled={order.paymentStatus !== 'Pending'}
                           className="bg-orange-50 border-2 border-orange-200 rounded-xl p-3 active:bg-orange-100"
                         >
                           <View className="flex-row items-center justify-between">
-                            <Text className="text-xs font-bold text-orange-600 uppercase">Payment Status (Tap to Update)</Text>
+                            <Text className="text-xs font-bold text-orange-600 uppercase">{order.paymentStatus === 'Pending' ? 'Payment (Tap When Received)' : 'Payment'}</Text>
                             <View className={`px-3 py-1.5 rounded-lg ${
                               order.paymentStatus === 'Paid' ? 'bg-green-500' :
                               order.paymentStatus === 'Pending' ? 'bg-yellow-500' :
@@ -539,7 +521,7 @@ export default function WaiterDashboardScreen({ navigation }) {
                               'bg-red-500'
                             }`}>
                               <Text className="text-sm font-black text-white">
-                                {order.paymentStatus === 'Paid' ? '💰 PAID' :
+                                {order.paymentStatus === 'Paid' ? '💰 SENT TO CASHIER' :
                                  order.paymentStatus === 'Pending' ? '⏳ PENDING' :
                                  order.paymentStatus === 'Approved' ? '✓ APPROVED' :
                                  order.paymentStatus}
@@ -564,6 +546,25 @@ export default function WaiterDashboardScreen({ navigation }) {
                   ))}
               </>
             )}
+
+            {/* End of day audit */}
+            {audit && (
+              <View className="bg-white border border-[#EAE3DE] rounded-2xl p-4 mt-2 mb-4">
+                <Text className="text-sm font-black text-[#1F130D] mb-3">Today's Audit</Text>
+                {[
+                  ['Money collected', audit.collected],
+                  ['Confirmed by cashier', audit.confirmed],
+                  ['Waiting for cashier', audit.waiting],
+                  ['Reported missing', audit.missing],
+                  ['Served but not paid', audit.unpaid]
+                ].map(([label, amount]) => (
+                  <View key={label} className="flex-row justify-between mb-1.5">
+                    <Text className="text-xs text-gray-600">{label}</Text>
+                    <Text className="text-xs font-bold text-[#1F130D]">ETB {Number(amount).toFixed(2)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </>
         )}
 
@@ -578,8 +579,8 @@ export default function WaiterDashboardScreen({ navigation }) {
             ) : pendingApprovalOrders.map((order, idx) => (
               <View key={idx} className="bg-white border border-gray-200 rounded-2xl p-4 mb-3">
                 <Text className="text-sm font-bold">Customer Order #{String(order._id).slice(-6)}</Text>
-                <Text className="text-xs text-gray-600 mt-1">Table: {order.table?.tableNumber || 'N/A'}</Text>
-                <Text className="text-xs text-gray-600">Items: {order.orderItems?.length || 0}</Text>
+                <Text className="text-xs text-gray-600 mt-1">{order.serviceType === 'delivery' ? `Delivery: ${order.deliveryAddress?.street || ''}` : `Table: ${order.table?.tableNumber || order.tableNumber || 'N/A'}`}</Text>
+                <Text className="text-xs text-gray-600">{(order.orderItems || []).map(item => `${item.quantity}x ${item.name}`).join(', ')}</Text>
                 <Text className="text-sm font-bold text-[#B8520B] mt-2">Total: Birr {order.totalAmount}</Text>
                 <TouchableOpacity 
                   onPress={() => approveCustomerOrder(order._id)}
@@ -713,7 +714,7 @@ export default function WaiterDashboardScreen({ navigation }) {
               Order Successful!
             </Text>
             <Text className="text-base text-gray-600 text-center mb-2">
-              Table {tableNumber}
+              Table {successTable}
             </Text>
             <Text className="text-sm text-gray-500 text-center">
               Order has been sent to kitchen

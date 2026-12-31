@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
+import { authHeaders } from '../../api/auth';
 
 export default function StaffManagementScreen({ navigation }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,7 +57,7 @@ export default function StaffManagementScreen({ navigation }) {
   useEffect(() => {
     const fetchStaff = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/staff`);
+        const res = await fetch(`${BACKEND_URL}/api/staff`, { headers: await authHeaders() });
         const json = await res.json();
         if (json.success && Array.isArray(json.staff)) {
           const mapped = json.staff.map(u => ({
@@ -87,7 +88,7 @@ export default function StaffManagementScreen({ navigation }) {
     '09:00 AM - 09:00 PM (Full Day)',
   ];
 
-  const toggleDutyStatus = (id) => {
+  const toggleDutyStatus = async (id) => {
     const member = staffList.find(s => s.id === id);
     if (!member) return;
     const newActive = member.status !== 'Active';
@@ -98,16 +99,19 @@ export default function StaffManagementScreen({ navigation }) {
     // API call
     fetch(`${BACKEND_URL}/api/staff/${id}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ active: newActive })
     }).then(res => res.json()).then(j => {
-      if (!j.success) console.warn('Failed to update staff active state', j);
+      if (!j.success) {
+        alert(j.message || 'Could not update this staff member.');
+        setStaffList(list => list.map(s => s.id === id ? { ...s, status: member.status } : s));
+      }
     }).catch(err => {
       console.error('Update active error', err);
     });
   };
 
-  const handleAddStaff = () => {
+  const handleAddStaff = async () => {
     if (!newName || !newRole || !newEmail || !newPhone) {
       alert('Please fill in all fields');
       return;
@@ -127,11 +131,12 @@ export default function StaffManagementScreen({ navigation }) {
       email: newEmail,
       phone: newPhone,
       password: 'Password123!',
+      shift: assignedShift,
     };
 
     fetch(`${BACKEND_URL}/api/staff`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     }).then(res => res.json()).then(j => {
       if (j.success && j.user) {
