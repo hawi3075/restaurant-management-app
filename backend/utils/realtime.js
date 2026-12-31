@@ -16,6 +16,8 @@ const setupRealtime = (io) => {
 
 const emitToStaff = (req, event, payload) => req.app.get('io')?.to('staff').emit(event, payload);
 
+const emitToUser = (req, userId, event, payload) => req.app.get('io')?.to(`user:${userId}`).emit(event, payload);
+
 const emitOrder = (req, event, order) => {
   const io = req.app.get('io');
   if (!io) return;
@@ -25,4 +27,4 @@ const emitOrder = (req, event, order) => {
   if (customerId) io.to(`user:${customerId}`).emit(event, summary);
 };
 
-module.exports = { setupRealtime, emitToStaff, emitOrder };
+module.exports = { setupRealtime, emitToStaff, emitToUser, emitOrder };

@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Modal, ActivityIndicator, Alert, Image } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Modal, ActivityIndicator, Alert, Image } from 'react-native';
+import { Text, TextInput } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
 
 // Replace 'https://your-live-backend-url.com' with your actual deployed production URL (e.g., Render, Railway, Heroku)
 const LIVE_BACKEND_URL = 'https://your-live-backend-url.com';
@@ -441,6 +444,15 @@ export default function CustomerProfileScreen({ route, navigation }) {
           {/* Preferences & Support */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Preferences & Support</Text>
           <View className="bg-white rounded-2xl border border-[#EAE3DE] mb-6 overflow-hidden shadow-xs">
+            <LanguageButton className="flex-row items-center justify-between p-4 border-b border-[#EAE3DE]">
+              <View className="flex-row items-center">
+                <View className="w-8 h-8 bg-[#FEF7F3] rounded-xl items-center justify-center mr-3">
+                  <Ionicons name="globe-outline" size={16} color="#B8520B" />
+                </View>
+                <Text className="text-xs font-bold text-[#1F130D]">Language</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={14} color="#9E9E9E" />
+            </LanguageButton>
             <TouchableOpacity 
               onPress={() => setSupportModalVisible(true)}
               className="flex-row items-center justify-between p-4"
@@ -457,7 +469,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
 
           {/* Logout Button */}
           <TouchableOpacity 
-            onPress={handleLogout}
+            onPress={() => askFirst('Do you want to log out of your account?', handleLogout, { danger: true })}
             className="bg-red-500 border border-red-600 py-4 rounded-2xl items-center mb-6 shadow-md shadow-red-500/20 active:opacity-90 flex-row justify-center space-x-2"
           >
             <View className="w-7 h-7 bg-white/20 rounded-full items-center justify-center mr-1">

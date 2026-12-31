@@ -16,7 +16,7 @@ const User = require('../models/User');
 const MoneyReport = require('../models/MoneyReport');
 const { MANAGERS, STAFF, normalizeRole, requireAuth, requireRole } = require('../middleware/auth');
 const { emitToStaff, emitOrder } = require('../utils/realtime');
-const { startOfToday, receivedAmount, summarize, sum } = require('../utils/money');
+const { startOfToday, receivedAmount, summarize, sum, round } = require('../utils/money');
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=400&q=80';
 const CONTACT = 'name email phone address';
@@ -134,6 +134,42 @@ router.get('/waiter/audit', requireRole('waiter'), async (req, res) => {
   res.json({ success: true, audit: summarize(orders) });
 });
 
+// --- MONEY THE CASHIER SAYS IS MISSING (GET /api/orders/waiter/reports) ---
+// A waiter only sees reports about their own orders.
+router.get('/waiter/reports', requireRole('waiter'), async (req, res) => {
+  const reports = await MoneyReport.find({ waiter: req.user.id })
+    .populate({ path: 'order', select: 'orderItems.name orderItems.quantity table tableNumber serviceType', populate: { path: 'table' } })
+    .sort({ createdAt: -1 }).limit(100);
+  const missing = (report) => round(report.expected - report.received);
+
+  res.json({
+    success: true,
+    missing: sum(reports.filter((report) => report.status === 'Open'), missing),
+    unseen: reports.filter((report) => !report.seenByWaiterAt).length,
+    reports: reports.map((report) => ({
+      _id: report._id,
+      orderId: report.order?._id || null,
+      items: (report.order?.orderItems || []).map((item) => `${item.quantity}x ${item.name}`).join(', '),
+      table: report.order?.table?.tableNumber || report.order?.tableNumber || '',
+      serviceType: report.order?.serviceType || 'dine-in',
+      expected: report.expected,
+      received: report.received,
+      missing: missing(report),
+      note: report.note,
+      cashierName: report.cashierName,
+      status: report.status,
+      seen: Boolean(report.seenByWaiterAt),
+      createdAt: report.createdAt,
+    })),
+  });
+});
+
+// --- THE WAITER OPENED THEIR REPORTS (PUT /api/orders/waiter/reports/seen) ---
+router.put('/waiter/reports/seen', requireRole('waiter'), async (req, res) => {
+  await MoneyReport.updateMany({ waiter: req.user.id, seenByWaiterAt: null }, { seenByWaiterAt: new Date() });
+  res.json({ success: true });
+});
+
 // --- MONEY WAITING FOR THE CASHIER (GET /api/orders/cashier/pending) ---
 router.get('/cashier/pending', requireRole('cashier', ...MANAGERS), async (req, res) => {
   const orders = await Order.find({ paymentStatus: 'Paid', status: { $nin: [...WAITING_APPROVAL, 'Cancelled'] } })
@@ -202,6 +238,16 @@ router.post('/', requireAuth, async (req, res) => {
   const body = req.body;
   const isStaff = STAFF.includes(req.user.role);
 
+  // Only people approved by the admin can order delivery
+  if (body.serviceType === 'delivery' && !MANAGERS.includes(req.user.role)
+    && !(await User.exists({ _id: req.user.id, deliveryApproved: true }))) {
+    return res.status(403).json({
+      success: false,
+      code: 'DELIVERY_NOT_APPROVED',
+      message: "Sorry, you can't access delivery. The admin has not approved your account for delivery yet.",
+    });
+  }
+
   const { items, error } = await resolveItems(body.orderItems);
   if (error) return badRequest(res, error);
 
@@ -237,7 +283,7 @@ router.post('/', requireAuth, async (req, res) => {
     if (!text(address.street)) return badRequest(res, 'A delivery address is required.');
     order.deliveryAddress = {
       street: text(address.street),
-      city: text(address.city) || undefined,
+      city: text(address.city) || 'Hawassa',
       latitude: Number(address.latitude) || undefined,
       longitude: Number(address.longitude) || undefined,
     };
@@ -284,6 +330,25 @@ router.put('/:id/approve', requireRole('waiter', ...MANAGERS), async (req, res) 
   return res.json({ success: true, order });
 });
 
+// --- WAITER TAKES READY FOOD FROM THE KITCHEN (PUT /api/orders/:id/pick-up) ---
+router.put('/:id/pick-up', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const order = await Order.findOneAndUpdate(
+    { _id: req.params.id, status: 'Ready', serviceType: { $ne: 'delivery' }, pickedUpAt: null },
+    { pickedUpAt: new Date(), pickedUpBy: req.user.name },
+    { returnDocument: 'after' }
+  ).populate('table');
+  if (!order) {
+    const current = await Order.findById(req.params.id);
+    if (!current) return res.status(404).json({ message: 'Order not found.' });
+    return badRequest(res, current.pickedUpAt
+      ? `${current.pickedUpBy} already picked up this food.`
+      : 'This food is not ready to pick up.');
+  }
+
+  emitToStaff(req, 'food_picked_up', order);
+  return res.json({ success: true, order });
+});
+
 // --- WAITER HAS THE CUSTOMER'S MONEY (PUT /api/orders/:id/collect-payment) ---
 router.put('/:id/collect-payment', requireRole('waiter', ...MANAGERS), async (req, res) => {
   const order = await Order.findOneAndUpdate(
@@ -321,7 +386,7 @@ router.put('/:id/assign-driver', requireRole(...MANAGERS), async (req, res) => {
 
 // --- CASHIER HAS THE WAITER'S MONEY (PUT /api/orders/:id/payment-approval) ---
 // Send `receivedAmount` when it is less than the total. That reports the
-// shortage to the manager, and only the money received counts as revenue.
+// shortage to the manager and the waiter, and only the money received counts as revenue.
 router.put('/:id/payment-approval', requireRole('cashier', ...MANAGERS), async (req, res) => {
   const order = await Order.findById(req.params.id).populate('paymentCollectedBy', 'name');
   if (!order) return res.status(404).json({ message: 'Order not found.' });
@@ -404,6 +469,11 @@ router.put('/:id/status', requireRole(...STAFF), async (req, res) => {
 
   const newlyApproved = WAITING_APPROVAL.includes(order.status) && status === 'Confirmed';
   order.status = status;
+  if (['Confirmed', 'Preparing', 'Ready'].includes(status)) {
+    // Back in the kitchen, so an earlier pick-up no longer counts
+    order.pickedUpAt = null;
+    order.pickedUpBy = '';
+  }
   await order.save();
   await order.populate('table');
 

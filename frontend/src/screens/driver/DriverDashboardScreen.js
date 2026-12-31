@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, Modal, TextInput, ActivityIndicator, Linking, Animated, Platform, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, Modal, ActivityIndicator, Linking, Animated, Platform, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import io from 'socket.io-client';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
+import { askFirst } from '../../utils/dialog';
 
 export default function DriverDashboardScreen({ route, navigation }) {
   const authContext = useContext(AuthContext);
 
   const [profileModalVisible, setProfileModalVisible] = useState(false);
-  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   
   const [driverName, setDriverName] = useState(authContext?.user?.name || 'Driver User');
   const [driverEmail, setDriverEmail] = useState(authContext?.user?.email || 'driver@restaurant.com');
@@ -131,14 +133,14 @@ export default function DriverDashboardScreen({ route, navigation }) {
   };
 
   const handleLogout = () => {
-    setLogoutModalVisible(true);
+    askFirst('Do you want to log out? You will need to sign in again to see deliveries.', executeLogout, { danger: true });
   };
 
   const handlePickImage = async () => {
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
-        alert('Permission to access camera roll is required!');
+        Alert.alert('Permission needed', 'Permission to access camera roll is required!');
         return;
       }
 
@@ -309,7 +311,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
       }
     } catch (error) {
       console.error('Update Delivery Error:', error);
-      alert(error.message || 'Unable to update delivery status');
+      Alert.alert('Error', error.message || 'Unable to update delivery status');
     }
   };
 
@@ -359,6 +361,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
           </TouchableOpacity>
           
           <View className="flex-row items-center space-x-2">
+            <LanguageButton />
             <TouchableOpacity 
               onPress={() => setProfileModalVisible(true)}
               className="bg-[#FEF7F3] w-9 h-9 rounded-xl border border-[#B8520B]/20 items-center justify-center shadow-xs"
@@ -513,7 +516,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
                   {delivery.status === 'Ready for Pickup' && (
                     <TouchableOpacity 
                       activeOpacity={0.8}
-                      onPress={() => updateDeliveryStatus(delivery.id, 'On the Way')}
+                      onPress={() => askFirst('Do you have the food and want to start this delivery?', () => updateDeliveryStatus(delivery.id, 'On the Way'))}
                       className="bg-[#B8520B] px-4 py-2.5 rounded-xl flex-row items-center shadow-md"
                     >
                       <Ionicons name="navigate" size={13} color="white" style={{ marginRight: 5 }} />
@@ -523,7 +526,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
                   {delivery.status === 'On the Way' && (
                     <TouchableOpacity 
                       activeOpacity={0.8}
-                      onPress={() => updateDeliveryStatus(delivery.id, 'Delivered')}
+                      onPress={() => askFirst('Did the customer receive this order?', () => updateDeliveryStatus(delivery.id, 'Delivered'))}
                       className="bg-green-600 px-4 py-2.5 rounded-xl flex-row items-center shadow-md"
                     >
                       <Ionicons name="checkmark-done" size={13} color="white" style={{ marginRight: 5 }} />
@@ -625,48 +628,6 @@ export default function DriverDashboardScreen({ route, navigation }) {
                   className="flex-1 bg-[#B8520B] py-3.5 rounded-xl items-center shadow-md"
                 >
                   <Text className="text-xs font-bold text-white uppercase tracking-wider">Save Changes</Text>
-                </TouchableOpacity>
-              </View>
-
-            </View>
-          </View>
-        </Modal>
-
-        {/* Beautiful Custom Logout Confirmation Modal */}
-        <Modal
-          animationType="fade"
-          transparent={true}
-          visible={logoutModalVisible}
-          onRequestClose={() => setLogoutModalVisible(false)}
-        >
-          <View className="flex-1 bg-black/60 justify-center items-center px-5">
-            <View className="w-full max-w-[340px] bg-white rounded-3xl p-6 shadow-2xl items-center border border-gray-100">
-              
-              <View className="w-16 h-16 bg-red-50 rounded-full items-center justify-center mb-4 border border-red-100">
-                <Ionicons name="log-out" size={28} color="#DC2626" />
-              </View>
-
-              <Text className="text-lg font-black text-[#1F130D] text-center mb-1">Log Out Account</Text>
-              <Text className="text-xs text-gray-500 text-center mb-6 leading-relaxed">
-                Are you sure you want to end your current session? You'll need to sign back in to view deliveries.
-              </Text>
-
-              <View className="flex-row space-x-3 w-full">
-                <TouchableOpacity 
-                  onPress={() => setLogoutModalVisible(false)}
-                  className="flex-1 bg-gray-100 py-3.5 rounded-2xl items-center border border-gray-200"
-                >
-                  <Text className="text-xs font-bold text-gray-600 uppercase">Cancel</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                  onPress={() => {
-                    setLogoutModalVisible(false);
-                    executeLogout();
-                  }}
-                  className="flex-1 bg-red-600 py-3.5 rounded-2xl items-center shadow-md shadow-red-200"
-                >
-                  <Text className="text-xs font-bold text-white uppercase tracking-wider">Log Out</Text>
                 </TouchableOpacity>
               </View>
 

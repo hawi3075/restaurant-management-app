@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import { Text } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function WaiterScreen() {

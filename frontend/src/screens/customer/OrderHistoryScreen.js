@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, TextInput, Modal } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Modal, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
+import StarRating from '../../components/StarRating';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io } from 'socket.io-client';
 import { BACKEND_URL, resolveImage } from '../../api/backend';
@@ -13,6 +15,9 @@ const STATUS_LABELS = {
   Preparing: 'Being prepared',
 };
 
+// Once the waiter approves an order it moves from Active Orders to Order History
+const isWaitingForWaiter = (order) => ['Pending', 'AwaitingPaymentApproval'].includes(order.status || 'Pending');
+
 export default function OrderHistoryScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState('active'); // 'active' or 'history'
   const [isLoading, setIsLoading] = useState(true);
@@ -22,7 +27,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
   // Review Modal State
   const [isReviewModalVisible, setIsReviewModalVisible] = useState(false);
   const [selectedOrderForReview, setSelectedOrderForReview] = useState(null);
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   
@@ -74,13 +79,11 @@ export default function OrderHistoryScreen({ route, navigation }) {
       const allOrders = data.orders || data.data || (Array.isArray(data) ? data : []);
       
       const active = allOrders.filter(o => {
-        const status = o.status || 'Pending';
-        return status !== 'Delivered' && status !== 'Cancelled' && status !== 'Served';
+        return isWaitingForWaiter(o);
       });
       
       const past = allOrders.filter(o => {
-        const status = o.status || 'Pending';
-        return status === 'Delivered' || status === 'Cancelled' || status === 'Served';
+        return !isWaitingForWaiter(o);
       });
 
       setActiveOrders(active);
@@ -97,13 +100,17 @@ export default function OrderHistoryScreen({ route, navigation }) {
 
   const handleOpenReviewModal = (order) => {
     setSelectedOrderForReview(order);
-    setRating(5);
+    setRating(0);
     setReviewComment('');
     setIsReviewModalVisible(true);
   };
 
   const handleSubmitReview = async () => {
     if (!selectedOrderForReview) return;
+    if (!rating) {
+      Alert.alert('Choose your stars', 'Please tap a star to rate your order.');
+      return;
+    }
     try {
       setIsSubmittingReview(true);
       const token = await AsyncStorage.getItem('token');
@@ -126,15 +133,15 @@ export default function OrderHistoryScreen({ route, navigation }) {
       });
 
       if (response.ok) {
-        alert('Thank you! Your review has been submitted successfully.');
+        Alert.alert('Thank you!', 'Your review has been submitted successfully.');
         setIsReviewModalVisible(false);
       } else {
         const errData = await response.json();
-        alert(errData.message || 'Failed to submit review.');
+        Alert.alert('Error', errData.message || 'Failed to submit review.');
       }
     } catch (err) {
       console.error('Submit review error:', err);
-      alert('Network error submitting review.');
+      Alert.alert('Error', 'Network error submitting review.');
     } finally {
       setIsSubmittingReview(false);
     }
@@ -269,7 +276,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
                     <Text className="text-[10px] text-gray-400 uppercase font-semibold">Payment: {order.paymentMethod || 'Cash'}</Text>
                     
                     <View className="flex-row space-x-2">
-                      {activeTab === 'history' && (
+                      {['Served', 'Delivered'].includes(orderStatus) && (
                         <TouchableOpacity 
                           onPress={() => handleOpenReviewModal(order)}
                           className="bg-[#FEF7F3] border border-[#B8520B]/40 px-3 py-1.5 rounded-xl flex-row items-center mr-2"
@@ -311,17 +318,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
 
               <Text className="text-xs text-gray-500 mb-4">How was your meal? Tap stars to rate.</Text>
 
-              <View className="flex-row justify-center space-x-2 mb-4">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <TouchableOpacity key={star} onPress={() => setRating(star)} className="p-1">
-                    <Ionicons 
-                      name={star <= rating ? "star" : "star-outline"} 
-                      size={28} 
-                      color="#E67E22" 
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <StarRating value={rating} onChange={setRating} size={28} color="#E67E22" centered />
 
               <TextInput
                 placeholder="Write your review or feedback here..."
@@ -363,15 +360,15 @@ export default function OrderHistoryScreen({ route, navigation }) {
             <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Menu</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => navigation.navigate('CartScreen')} className="items-center">
-            <Ionicons name="notifications-outline" size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Alerts</Text>
+            <Ionicons name="cart-outline" size={18} color="#757575" />
+            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Cart</Text>
           </TouchableOpacity>
           <TouchableOpacity 
-            onPress={() => navigation.navigate(isLoggedIn ? 'CustomerProfileScreen' : 'Signup', { isLoggedIn })} 
+            onPress={() => navigation.navigate(isLoggedIn ? 'CustomerProfileScreen' : 'Login', { isLoggedIn })} 
             className="items-center"
           >
-            <Ionicons name={isLoggedIn ? "person-outline" : "person-add-outline"} size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">{isLoggedIn ? 'Profile' : 'Sign Up'}</Text>
+            <Ionicons name={isLoggedIn ? "person-outline" : "log-in-outline"} size={18} color="#757575" />
+            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">{isLoggedIn ? 'Profile' : 'Sign In'}</Text>
           </TouchableOpacity>
         </View>
 

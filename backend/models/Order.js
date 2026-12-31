@@ -16,9 +16,9 @@ const orderSchema = new mongoose.Schema({
   driver: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Used for deliveries
   deliveryAddress: {
     street: { type: String },
-    city: { type: String, default: 'Adama' },
-    latitude: { type: Number, default: 8.5410 },   // Default Adama coordinates
-    longitude: { type: Number, default: 39.2705 }
+    city: { type: String, default: 'Hawassa' },
+    latitude: { type: Number },
+    longitude: { type: Number }
   },
   orderItems: [
     {
@@ -39,6 +39,9 @@ const orderSchema = new mongoose.Schema({
     default: 'cash'
   },
   paymentReference: { type: String },
+  // Set when a waiter takes ready food from the kitchen
+  pickedUpAt: { type: Date, default: null },
+  pickedUpBy: { type: String, default: '' },
   paymentCollectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentCollectedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

@@ -73,16 +73,16 @@ function Login() {
 
   return <main className="login-shell">
     <section className="login-brand">
-      <div className="brand-mark">M</div>
-      <p>MEAD RESTAURANT</p>
+      <div className="brand-mark">L</div>
+      <p>LEHEM CAFFE AND RESTAURANT</p>
       <h1>Administration</h1>
       <span>Operations, service, and management in one workspace.</span>
     </section>
     <section className="login-panel">
       <form onSubmit={submit} className="login-form">
         <p className="eyebrow">SECURE ACCESS</p>
-        <h2>Sign in to Mead</h2>
-        <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" required placeholder="name@meadrestaurant.com" /></label>
+        <h2>Sign in to Lehem</h2>
+        <label>Email address<input value={email} onChange={e => setEmail(e.target.value)} type="email" required placeholder="name@example.com" /></label>
         <label>Password<div className="password-field"><input value={password} onChange={e => setPassword(e.target.value)} type={showPassword ? 'text' : 'password'} required placeholder="Enter password" /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
         {error && <div className="form-error">{error}</div>}
         <button className="primary-button" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
@@ -94,13 +94,38 @@ function Login() {
 function Modal({ open, title, subtitle, onClose, children, size = '' }) {
   if (!open) return null;
   return <div className="modal-backdrop" role="dialog" aria-modal="true" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <div className={`modal ${size}`}><div className="modal-heading"><div><p className="eyebrow">MEAD ADMINISTRATION</p><h2>{title}</h2>{subtitle && <span>{subtitle}</span>}</div><button onClick={onClose} aria-label="Close"><X size={18} /></button></div>{children}</div>
+    <div className={`modal ${size}`}><div className="modal-heading"><div><p className="eyebrow">LEHEM ADMINISTRATION</p><h2>{title}</h2>{subtitle && <span>{subtitle}</span>}</div><button onClick={onClose} aria-label="Close"><X size={18} /></button></div>{children}</div>
+  </div>;
+}
+
+// Shows an "Are you sure?" dialog. Resolves to true only when the answer is Yes.
+const askFirst = (message, danger = false) => new Promise(answer => window.dispatchEvent(new CustomEvent('mead-ask', { detail: { message, danger, answer } })));
+
+function AskDialog() {
+  const [ask, setAsk] = useState(null);
+  const reply = value => { ask?.answer(value); setAsk(null); };
+  useEffect(() => {
+    const open = event => setAsk(current => { current?.answer(false); return event.detail; });
+    window.addEventListener('mead-ask', open);
+    return () => window.removeEventListener('mead-ask', open);
+  }, []);
+  useEffect(() => {
+    if (!ask) return undefined;
+    const close = event => event.key === 'Escape' && reply(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [ask]);
+  if (!ask) return null;
+  return <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-label="Are you sure?" onMouseDown={e => e.target === e.currentTarget && reply(false)}>
+    <div className={`modal ask-dialog ${ask.danger ? 'danger' : ''}`}><i>{ask.danger ? '!' : '?'}</i><h2>Are you sure?</h2><p>{ask.message}</p><div><button className="ask-no" onClick={() => reply(false)}>No</button><button className="ask-yes" autoFocus onClick={() => reply(true)}>Yes</button></div></div>
   </div>;
 }
 
 function ConfirmModal({ confirm, onCancel, onConfirm }) {
   if (!confirm) return null;
-  return <Modal open title="Confirm deletion" subtitle="This action cannot be undone." onClose={onCancel} size="confirm-modal"><p className="confirm-copy">Are you sure you want to delete <strong>{confirm.name}</strong>?</p><div className="modal-actions"><button className="secondary-button" onClick={onCancel}>Cancel</button><button className="danger-button" onClick={onConfirm}><Trash2 size={16} /> Delete</button></div></Modal>;
+  return <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-label="Are you sure?" onMouseDown={e => e.target === e.currentTarget && onCancel()}>
+    <div className="modal ask-dialog danger"><i>!</i><h2>Are you sure?</h2><p>Do you want to delete <strong>{confirm.name}</strong>? This cannot be undone.</p><div><button className="ask-no" onClick={onCancel}>No</button><button className="ask-yes" onClick={onConfirm}>Yes</button></div></div>
+  </div>;
 }
 
 function Toast({ toast }) {
@@ -164,7 +189,7 @@ function Shell({ children }) {
     return base;
   }, [session]);
 
-  const logout = () => { localStorage.removeItem('mead_admin_session'); navigate('/login', { replace: true }); };
+  const logout = async () => { if (!await askFirst('Do you want to log out?', true)) return; localStorage.removeItem('mead_admin_session'); navigate('/login', { replace: true }); };
   const saveProfile = event => {
     event.preventDefault();
     localStorage.setItem('mead_profile', JSON.stringify(profile));
@@ -182,7 +207,7 @@ function Shell({ children }) {
 
   return <div className="app-shell">
     <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
-      <div className="side-brand"><div className="brand-mark small">M</div><div><strong>Mead</strong><span>Administration</span></div></div>
+      <div className="side-brand"><div className="brand-mark small">L</div><div><strong>Lehem</strong><span>Caffe and Restaurant</span></div></div>
       <nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} onClick={() => setMobileNav(false)}><Icon size={18} /><span>{t(language, label)}</span>{path === '/revenue' && openReports > 0 && <em className="nav-count">{openReports}</em>}</NavLink>)}</nav>
       <div className="side-user"><button className="side-profile-button" onClick={() => setProfileOpen(true)}><div className="avatar">{profile?.image ? <img src={profile.image} alt="" /> : session?.user?.name?.[0] || 'A'}</div><div><strong>{profile?.name || session?.user?.name || 'Admin'}</strong><span>{session?.user?.role || 'admin'}</span></div></button><button onClick={logout} title="Sign out"><LogOut size={17} /></button></div>
     </aside>
@@ -200,6 +225,7 @@ function Shell({ children }) {
     </main>
     <Modal open={profileOpen} title="My profile" subtitle="Update your account information." onClose={() => setProfileOpen(false)}><form className="profile-form" onSubmit={saveProfile}><div className="profile-photo"><div className="profile-avatar">{profile?.image ? <img src={profile.image} alt="Profile" /> : profile?.name?.[0] || 'A'}<label className="profile-camera" title="Change image"><Camera size={14} /><input type="file" accept="image/*" onChange={handleProfileImage} /></label></div></div><div className="form-grid"><label>Full name<input value={profile?.name || ''} onChange={e => setProfile({...profile, name:e.target.value})} /></label><label>Email address<input type="email" value={profile?.email || ''} onChange={e => setProfile({...profile, email:e.target.value})} /></label><label>Phone number<input value={profile?.phone || ''} onChange={e => setProfile({...profile, phone:e.target.value})} /></label><label>Role<input value={profile?.role || ''} disabled /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setProfileOpen(false)}>Cancel</button><button className="primary-button compact">{t(language, 'Save changes')}</button></div></form></Modal>
     <Toast toast={toast} />
+    <AskDialog />
   </div>;
 }
 
@@ -207,7 +233,7 @@ function Page({ title, subtitle, action, children }) {
   const navigate = useNavigate();
   const language = localStorage.getItem('mead_language') || 'English';
   const location = useLocation();
-  return <><div className="page-heading"><div className="page-heading-left">{location.pathname !== '/dashboard' && <button className="back-button" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/dashboard'); }} title="Go back"><ArrowLeft size={18} /><span>Back</span></button>}<div><p className="eyebrow">MEAD OPERATIONS</p><h1>{t(language, title)}</h1>{subtitle && <p>{t(language, subtitle)}</p>}</div></div>{action}</div>{children}</>;
+  return <><div className="page-heading"><div className="page-heading-left">{location.pathname !== '/dashboard' && <button className="back-button" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/dashboard'); }} title="Go back"><ArrowLeft size={18} /><span>Back</span></button>}<div><p className="eyebrow">LEHEM OPERATIONS</p><h1>{t(language, title)}</h1>{subtitle && <p>{t(language, subtitle)}</p>}</div></div>{action}</div>{children}</>;
 }
 
 function Dashboard() {
@@ -267,6 +293,7 @@ function OrdersPage() {
     }
   };
   const updateStatus = async (order, status) => {
+    if (!await askFirst(`Do you want to change this order to ${status}?`, status === 'Cancelled')) return;
     await api(`/api/orders/${order._id}/status`, { method: 'PUT', body: JSON.stringify({ status }) });
     load();
     if (detail?._id === order._id) setDetail({ ...detail, status });
@@ -286,12 +313,20 @@ function UsersPage() {
   const [users, setUsers] = useState([]); const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const [confirm, setConfirm] = useState(null); const [editOpen, setEditOpen] = useState(false); const [editing, setEditing] = useState(null); const [customerForm, setCustomerForm] = useState({ name:'', email:'', phone:'' });
   const load = () => { setLoading(true); api('/api/users').then(setUsers).catch(() => setUsers([])).finally(() => setLoading(false)); };
   useEffect(load, []);
-  const toggle = async user => { await api(`/api/users/${user._id}`, { method: 'PUT', body: JSON.stringify({ active: !user.active }) }); notify('Customer status updated'); load(); };
+  const toggle = async user => { if (!await askFirst(`Do you want to ${user.active ? 'deactivate' : 'activate'} ${user.name}?`, user.active)) return; await api(`/api/users/${user._id}`, { method: 'PUT', body: JSON.stringify({ active: !user.active }) }); notify('Customer status updated'); load(); };
+  const toggleDelivery = async user => {
+    if (!await askFirst(user.deliveryApproved ? `Do you want to stop delivery orders for ${user.name}?` : `Do you want to allow ${user.name} to order delivery?`, user.deliveryApproved)) return;
+    try {
+      await api(`/api/users/${user._id}`, { method: 'PUT', body: JSON.stringify({ deliveryApproved: !user.deliveryApproved }) });
+      notify(user.deliveryApproved ? `${user.name} can no longer order delivery` : `${user.name} can now order delivery`);
+      setUsers(list => list.map(item => item._id === user._id ? { ...item, deliveryApproved: !user.deliveryApproved } : item));
+    } catch (error) { notify(error.message || 'Could not update delivery access', 'error'); }
+  };
   const openEdit = user => { setEditing(user); setCustomerForm({ name:user.name||'', email:user.email||'', phone:user.phone||'' }); setEditOpen(true); };
   const saveEdit = async event => { event.preventDefault(); await api(`/api/users/${editing._id}`, { method:'PUT', body:JSON.stringify(customerForm) }); setEditOpen(false); setEditing(null); notify('Customer updated successfully'); load(); };
   const remove = async () => { await api(`/api/users/${confirm._id}`, { method: 'DELETE' }); setConfirm(null); notify('Customer deleted successfully'); load(); };
   const filtered = users.filter(user => user.role === 'customer').filter(user => `${user.name} ${user.email}`.toLowerCase().includes(search.toLowerCase()));
-  return <Page title="Customers" subtitle="Manage customer accounts and account status." action={<button className="icon-button" onClick={load}><RefreshCw size={18} /></button>}><Modal open={editOpen} title="Edit customer" subtitle="Update customer account information." onClose={()=>setEditOpen(false)}><form className="profile-form" onSubmit={saveEdit}><div className="form-grid"><label>Full name<input required value={customerForm.name} onChange={e=>setCustomerForm({...customerForm,name:e.target.value})}/></label><label>Email address<input required type="email" value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label><label>Phone number<input value={customerForm.phone} onChange={e=>setCustomerForm({...customerForm,phone:e.target.value})}/></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setEditOpen(false)}>Cancel</button><button className="primary-button compact">Save changes</button></div></form></Modal><SearchBar value={search} onChange={setSearch} placeholder="Search customers" />{loading ? <Loading /> : <div className="data-table customer-table"><TableHead columns={['No.', 'Customer', 'Email', 'Status', 'Actions']} />{filtered.map((user, index) => <div className="data-row" key={user._id}><span className="row-number soft">{String(index + 1).padStart(2, '0')}</span><b>{user.name}</b><span>{user.email}</span><button className={`status-toggle ${user.active ? 'on' : ''}`} onClick={() => toggle(user)}><span></span><b>{user.active ? 'Active' : 'Inactive'}</b></button><div className="row-actions"><button onClick={() => openEdit(user)} title="Edit customer"><Edit3 size={16}/></button><button onClick={() => setConfirm({ _id:user._id, name:user.name })} title="Delete"><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove}/></Page>;
+  return <Page title="Customers" subtitle="Manage customer accounts and account status." action={<button className="icon-button" onClick={load}><RefreshCw size={18} /></button>}><Modal open={editOpen} title="Edit customer" subtitle="Update customer account information." onClose={()=>setEditOpen(false)}><form className="profile-form" onSubmit={saveEdit}><div className="form-grid"><label>Full name<input required value={customerForm.name} onChange={e=>setCustomerForm({...customerForm,name:e.target.value})}/></label><label>Email address<input required type="email" value={customerForm.email} onChange={e=>setCustomerForm({...customerForm,email:e.target.value})}/></label><label>Phone number<input value={customerForm.phone} onChange={e=>setCustomerForm({...customerForm,phone:e.target.value})}/></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setEditOpen(false)}>Cancel</button><button className="primary-button compact">Save changes</button></div></form></Modal><SearchBar value={search} onChange={setSearch} placeholder="Search customers" />{loading ? <Loading /> : <div className="data-table customer-table"><TableHead columns={['No.', 'Customer', 'Email', 'Status', 'Delivery', 'Actions']} />{filtered.map((user, index) => <div className="data-row" key={user._id}><span className="row-number soft">{String(index + 1).padStart(2, '0')}</span><b>{user.name}</b><span>{user.email}</span><button className={`status-toggle ${user.active ? 'on' : ''}`} onClick={() => toggle(user)}><span></span><b>{user.active ? 'Active' : 'Inactive'}</b></button><button className={`status-toggle ${user.deliveryApproved ? 'on' : ''}`} onClick={() => toggleDelivery(user)} title="Allow or stop delivery orders"><span></span><b>{user.deliveryApproved ? 'Approved' : 'Not approved'}</b></button><div className="row-actions"><button onClick={() => openEdit(user)} title="Edit customer"><Edit3 size={16}/></button><button onClick={() => setConfirm({ _id:user._id, name:user.name })} title="Delete"><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove}/></Page>;
 }
 
 function StaffPage() {
@@ -299,11 +334,11 @@ function StaffPage() {
   const load = () => { setLoading(true); api('/api/staff').then(data => setStaff(data.staff || [])).catch(() => setStaff([])).finally(() => setLoading(false)); };
   useEffect(load, []);
   const create = async event => { event.preventDefault(); if (editing) await api(`/api/staff/${editing._id}`, { method:'PUT', body:JSON.stringify({ ...form, shift:`${form.startTime} - ${form.endTime}` }) }); else await api('/api/staff', { method: 'POST', body: JSON.stringify({ ...form, shift: `${form.startTime} - ${form.endTime}` }) }); setForm({ name: '', email: '', role: 'waiter', phone: '', password: 'Staff123!', startTime: '08:00', endTime: '16:00' }); setEditing(null); setStaffOpen(false); notify(editing ? 'Staff updated successfully' : 'Staff added successfully'); load(); };
-  const toggle = async user => { await api(`/api/staff/${user._id}`, { method: 'PUT', body: JSON.stringify({ active: !user.active }) }); notify('Staff status updated'); load(); };
+  const toggle = async user => { if (!await askFirst(`Do you want to ${user.active ? 'deactivate' : 'activate'} ${user.name}?`, user.active)) return; await api(`/api/staff/${user._id}`, { method: 'PUT', body: JSON.stringify({ active: !user.active }) }); notify('Staff status updated'); load(); };
   const remove = async () => { await api(`/api/staff/${confirm._id}`, { method: 'DELETE' }); setConfirm(null); notify('Staff deleted successfully'); load(); };
   const filtered = staff.filter(user => `${user.name} ${user.email} ${user.role}`.toLowerCase().includes(search.toLowerCase()));
   return <Page title="Staff" subtitle="Create and manage restaurant staff accounts." action={<div className="page-actions"><button className="primary-button compact" onClick={() => { setEditing(null); setForm({ name:'', email:'', role:'waiter', phone:'', password:'Staff123!', startTime:'08:00', endTime:'16:00' }); setStaffOpen(true); }}><Plus size={16} /> Add staff</button><button className="icon-button" onClick={load}><RefreshCw size={18} /></button></div>}>
-    <Modal open={staffOpen} title={editing ? 'Edit staff member' : 'Add staff member'} subtitle="Create a new restaurant staff account." onClose={() => setStaffOpen(false)}><form className="profile-form" onSubmit={create}><div className="form-grid"><label>Full name<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Staff name" /></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form,email:e.target.value})} placeholder="staff@meadrestaurant.com" /></label><label>Phone number<input value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="Phone number" /></label><label>Role<select value={form.role} onChange={e => setForm({...form,role:e.target.value})}><option value="waiter">Waiter</option><option value="kitchen">Chef / Kitchen</option><option value="driver">Delivery driver</option><option value="cashier">Cashier</option></select></label><label>Shift start<input type="time" value={form.startTime} onChange={e => setForm({...form,startTime:e.target.value})} /></label><label>Shift end<input type="time" value={form.endTime} onChange={e => setForm({...form,endTime:e.target.value})} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setStaffOpen(false)}>Cancel</button><button className="primary-button compact"><Plus size={16} /> Add staff</button></div></form></Modal>
+    <Modal open={staffOpen} title={editing ? 'Edit staff member' : 'Add staff member'} subtitle="Create a new restaurant staff account." onClose={() => setStaffOpen(false)}><form className="profile-form" onSubmit={create}><div className="form-grid"><label>Full name<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Staff name" /></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form,email:e.target.value})} placeholder="staff@example.com" /></label><label>Phone number<input value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="Phone number" /></label><label>Role<select value={form.role} onChange={e => setForm({...form,role:e.target.value})}><option value="waiter">Waiter</option><option value="kitchen">Chef / Kitchen</option><option value="driver">Delivery driver</option><option value="cashier">Cashier</option></select></label><label>Shift start<input type="time" value={form.startTime} onChange={e => setForm({...form,startTime:e.target.value})} /></label><label>Shift end<input type="time" value={form.endTime} onChange={e => setForm({...form,endTime:e.target.value})} /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setStaffOpen(false)}>Cancel</button><button className="primary-button compact"><Plus size={16} /> Add staff</button></div></form></Modal>
     <SearchBar value={search} onChange={setSearch} placeholder="Search staff" />{loading ? <Loading /> : <div className="data-table staff-table"><TableHead columns={['No.', 'Name', 'Email', 'Role', 'Shift', 'Status', 'Actions']} />{filtered.map((user, index) => <div className="data-row" key={user._id}><span className="row-number soft">{String(index + 1).padStart(2, '0')}</span><b>{user.name}</b><span>{user.email}</span><span>{user.role}</span><span>{user.shift || '09:00 - 17:00'}</span><button className={`status-toggle ${user.active ? 'on' : ''}`} onClick={() => toggle(user)}><span></span><b>{user.active ? 'Active' : 'Inactive'}</b></button><div className="row-actions"><button onClick={() => { setEditing(user); const [startTime,endTime]=(user.shift||'09:00 - 17:00').split(' - ').map(value=>value.trim()); setForm({ name:user.name||'', email:user.email||'', role:user.role||'waiter', phone:user.phone||'', password:'', startTime:startTime||'09:00', endTime:endTime||'17:00' }); setStaffOpen(true); }} title="Edit staff"><Edit3 size={16}/></button><button onClick={() => setConfirm({ _id:user._id, name:user.name })}><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove}/>
   </Page>;
 }
@@ -344,6 +379,7 @@ function RevenuePage() {
   const load = () => { setLoading(true); api('/api/admin/revenue').then(setData).catch(() => setData(null)).finally(() => setLoading(false)); };
   useEffect(load, []);
   const resolve = async report => {
+    if (!await askFirst(`Is the ${money(report.expected - report.received)} missing from ${report.waiterName} settled?`)) return;
     await api(`/api/admin/reports/${report._id}`, { method: 'PUT', body: JSON.stringify({ status: 'Resolved' }) });
     notify('Report marked as resolved'); window.dispatchEvent(new Event('mead-reports')); load();
   };
@@ -382,7 +418,7 @@ function SuperAdminPage() {
   const [admins,setAdmins]=useState([]); const [loading,setLoading]=useState(true); const [confirm,setConfirm]=useState(null); const [form,setForm]=useState({name:'',email:'',password:'Admin123!',role:'admin'});
   const load=()=>{setLoading(true);api('/api/staff').then(data=>setAdmins((data.staff||[]).filter(user=>['admin','superadmin','manager'].includes(user.role)))).catch(()=>setAdmins([])).finally(()=>setLoading(false));};useEffect(load,[]);
   const create=async event=>{event.preventDefault();await api('/api/staff',{method:'POST',body:JSON.stringify(form)});setForm({name:'',email:'',password:'Admin123!',role:'admin'});notify('Admin account added successfully');load();};
-  const toggle=async admin=>{await api(`/api/staff/${admin._id}`,{method:'PUT',body:JSON.stringify({active:!admin.active})});notify('Admin status updated');load();};
+  const toggle=async admin=>{if(!await askFirst(`Do you want to ${admin.active?'deactivate':'activate'} ${admin.name}?`,admin.active))return;await api(`/api/staff/${admin._id}`,{method:'PUT',body:JSON.stringify({active:!admin.active})});notify('Admin status updated');load();};
   const remove=async()=>{await api(`/api/staff/${confirm._id}`,{method:'DELETE'});setConfirm(null);notify('Admin deleted successfully');load();};
   return <Page title="Super Admin" subtitle="Control admin accounts and system access." action={<button className="icon-button" onClick={load}><RefreshCw size={18}/></button>}><form className="quick-form" onSubmit={create}><input required placeholder="Full name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><input required type="email" placeholder="Email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/><input placeholder="Initial password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/><select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option value="admin">Admin</option><option value="manager">Manager</option></select><button className="primary-button compact"><Plus size={16}/> Create account</button></form>{loading?<Loading/>:<div className="data-table"><TableHead columns={['Name','Email','Role','Status','Actions']}/>{admins.map(admin=><div className="data-row" key={admin._id}><b>{admin.name}</b><span>{admin.email}</span><span>{admin.role}</span><em className={admin.active?'good':'bad'}>{admin.active?'Active':'Inactive'}</em><div className="row-actions"><button onClick={()=>toggle(admin)} disabled={admin.role==='superadmin'}>{admin.active?<XCircle size={17}/>:<CheckCircle2 size={17}/>}</button><button onClick={()=>setConfirm({_id:admin._id,name:admin.name})} disabled={admin.role==='superadmin'}><Trash2 size={17}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={()=>setConfirm(null)} onConfirm={remove}/></Page>;
 }

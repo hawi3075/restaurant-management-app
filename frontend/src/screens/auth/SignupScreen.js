@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Modal } from 'react-native';
+import { Text, TextInput } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
+import AuthTabs from '../../components/AuthTabs';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -173,48 +176,51 @@ export default function SignupScreen({ navigation }) {
   };
 
   return (
-    <View className="flex-1 bg-[#F8FAFC] items-center justify-center p-2">
-      <View className="w-full max-w-[390px] h-[520px] bg-white rounded-3xl shadow-2xl overflow-hidden border-2 border-slate-200">
+    <View className="flex-1 bg-[#F8F9FC] items-center justify-center">
+      <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl overflow-hidden border-x border-[#EAE3DE]">
         <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
         {/* Back Button Header */}
-        <View className="px-4 pt-2 pb-1 z-10">
+        <View className="px-6 pt-6 pb-2 z-10 flex-row justify-between items-center">
           <TouchableOpacity 
             onPress={() => navigation.goBack()} 
-            className="w-8 h-8 bg-slate-100 rounded-xl items-center justify-center border border-slate-200 active:scale-95"
+            className="w-10 h-10 bg-white rounded-2xl items-center justify-center border border-[#EAE3DE] active:scale-95 shadow-xs"
           >
-            <Ionicons name="arrow-back" size={16} color="#0F172A" />
+            <Ionicons name="arrow-back" size={20} color="#1F130D" />
           </TouchableOpacity>
+          <LanguageButton />
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={true} className="px-4 pt-0.5 pb-6">
-          
-          <View className="items-center mb-3">
-            <View className="w-9 h-9 bg-orange-500/10 rounded-xl items-center justify-center mb-0.5">
-              <Ionicons name="restaurant" size={18} color="#F97316" />
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-4 px-6 pb-12">
+          <View className="items-center mb-6">
+            <View className="w-12 h-12 bg-[#FEF7F3] rounded-2xl border border-[#B8520B]/30 items-center justify-center mb-3 shadow-xs">
+              <Ionicons name="restaurant" size={24} color="#B8520B" />
             </View>
-            <Text className="text-lg font-black text-slate-900 tracking-wide">Create Account</Text>
-            <Text className="text-[10px] font-bold text-slate-400">Sign up to get started with DineFlow.</Text>
+            <Text className="text-3xl font-black text-[#1F130D] mb-1">Create Account</Text>
+            <Text className="text-xs text-gray-500 text-center px-4">Sign up to order your favourite meals</Text>
           </View>
 
-          <View className="space-y-2 mb-3">
-            <View>
-              <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Full Name</Text>
+          <AuthTabs active="Signup" navigation={navigation} />
+
+          <View className="bg-white p-6 rounded-3xl border border-[#EAE3DE] shadow-xs mb-6">
+          <View className="mb-2">
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-[#1F130D] mb-1.5">Full Name</Text>
               <TextInput
-                className="w-full bg-slate-50 px-3 py-2 rounded-xl border-2 border-slate-200 text-slate-900 font-bold text-xs"
+                className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-2xl px-4 py-3 text-xs text-[#1F130D]"
                 placeholder="Full Name"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#9E9E9E"
                 value={name}
                 onChangeText={setName}
               />
             </View>
 
-            <View>
-              <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Email Address</Text>
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-[#1F130D] mb-1.5">Email Address</Text>
               <TextInput
-                className="w-full bg-slate-50 px-3 py-2 rounded-xl border-2 border-slate-200 text-slate-900 font-bold text-xs"
+                className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-2xl px-4 py-3 text-xs text-[#1F130D]"
                 placeholder="name@company.com"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#9E9E9E"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
@@ -222,54 +228,54 @@ export default function SignupScreen({ navigation }) {
               />
             </View>
 
-            <View>
-              <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Phone Number</Text>
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-[#1F130D] mb-1.5">Phone Number</Text>
               <TextInput
-                className="w-full bg-slate-50 px-3 py-2 rounded-xl border-2 border-slate-200 text-slate-900 font-bold text-xs"
+                className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-2xl px-4 py-3 text-xs text-[#1F130D]"
                 placeholder="Phone Number"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor="#9E9E9E"
                 keyboardType="phone-pad"
                 value={phone}
                 onChangeText={setPhone}
               />
             </View>
 
-            <View>
-              <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Password</Text>
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-[#1F130D] mb-1.5">Password</Text>
               <View className="relative justify-center">
                 <TextInput
-                  className="w-full bg-slate-50 pl-3 pr-9 py-2 rounded-xl border-2 border-slate-200 text-slate-900 font-bold text-xs"
+                  className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-2xl pl-4 pr-12 py-3 text-xs text-[#1F130D]"
                   placeholder="••••••••"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor="#9E9E9E"
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
                 />
                 <TouchableOpacity 
                   onPress={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 p-1"
+                  className="absolute right-4 p-1"
                 >
-                  <Ionicons name={showPassword ? "eye-off" : "eye"} size={16} color="#94A3B8" />
+                  <Ionicons name={showPassword ? "eye-off" : "eye"} size={20} color="#9E9E9E" />
                 </TouchableOpacity>
               </View>
             </View>
 
-            <View>
-              <Text className="text-[9px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Confirm Password</Text>
+            <View className="mb-4">
+              <Text className="text-xs font-bold text-[#1F130D] mb-1.5">Confirm Password</Text>
               <View className="relative justify-center">
                 <TextInput
-                  className="w-full bg-slate-50 pl-3 pr-9 py-2 rounded-xl border-2 border-slate-200 text-slate-900 font-bold text-xs"
+                  className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-2xl pl-4 pr-12 py-3 text-xs text-[#1F130D]"
                   placeholder="••••••••"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor="#9E9E9E"
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                 />
                 <TouchableOpacity 
                   onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2.5 p-1"
+                  className="absolute right-4 p-1"
                 >
-                  <Ionicons name={showConfirmPassword ? "eye-off" : "eye"} size={16} color="#94A3B8" />
+                  <Ionicons name={showConfirmPassword ? "eye-off" : "eye"} size={20} color="#9E9E9E" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -278,17 +284,17 @@ export default function SignupScreen({ navigation }) {
           <TouchableOpacity
             onPress={handleSignup}
             disabled={loading}
-            className="w-full bg-[#B45309] py-2.5 rounded-xl items-center shadow-md shadow-orange-900/20 active:scale-95 mb-2.5"
+            className={`bg-[#B8520B] py-3.5 rounded-2xl items-center shadow-md mb-4 ${loading ? 'opacity-60' : 'active:opacity-90'}`}
           >
-            <Text className="text-xs font-black text-white uppercase tracking-wider">
+            <Text className="text-xs font-black text-white">
               {loading ? 'Creating Account...' : 'Sign Up'}
             </Text>
           </TouchableOpacity>
 
-          <View className="flex-row items-center my-1.5">
-            <View className="flex-1 h-px bg-slate-200" />
-            <Text className="mx-2 text-[9px] font-bold text-slate-400 uppercase">Or continue with</Text>
-            <View className="flex-1 h-px bg-slate-200" />
+          <View className="flex-row items-center my-4">
+            <View className="flex-1 h-[1px] bg-[#EAE3DE]" />
+            <Text className="mx-3 text-[10px] text-gray-400 font-semibold">Or continue with</Text>
+            <View className="flex-1 h-[1px] bg-[#EAE3DE]" />
           </View>
 
           <View className="mb-3">
@@ -302,13 +308,7 @@ export default function SignupScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          <View className="flex-row justify-center items-center space-x-1 pb-4">
-            <Text className="text-[10px] font-medium text-slate-500">Already have an account?</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-              <Text className="text-[10px] font-black text-[#B45309]">Log In</Text>
-            </TouchableOpacity>
           </View>
-
         </ScrollView>
       </View>
 
@@ -334,7 +334,7 @@ export default function SignupScreen({ navigation }) {
             <Text className="text-xs font-bold text-slate-500 text-center mb-5">{modalMessage}</Text>
             <TouchableOpacity
               onPress={handleModalClose}
-              className="w-full bg-[#B45309] py-3 rounded-xl items-center shadow-md active:scale-95"
+              className="w-full bg-[#B8520B] py-3 rounded-xl items-center shadow-md active:scale-95"
             >
               <Text className="text-xs font-black text-white uppercase tracking-wider">OK</Text>
             </TouchableOpacity>

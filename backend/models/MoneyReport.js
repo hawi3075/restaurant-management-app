@@ -10,6 +10,7 @@ const moneyReportSchema = new mongoose.Schema({
   expected: { type: Number, required: true },
   received: { type: Number, required: true, min: 0 },
   note: { type: String, default: '', maxlength: 1000 },
+  seenByWaiterAt: { type: Date, default: null },
   status: { type: String, enum: ['Open', 'Resolved'], default: 'Open' }
 }, { timestamps: true });
 

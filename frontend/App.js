@@ -1,10 +1,10 @@
 import './src/global.css';
-import './src/utils/webAlert';
 import React, { useContext, useEffect } from 'react';
 import { View, Text, ActivityIndicator, Platform, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
+import AppDialog from './src/components/AppDialog';
 import { Ionicons } from '@expo/vector-icons';
 
 // Auth
@@ -89,6 +89,9 @@ const linking = {
       // Driver
       DriverDashboard: 'driver',
 
+      // Cashier
+      CashierDashboard: 'cashier',
+
       // Super Admin
       SuperAdminDashboard: 'superadmin',
     },
@@ -140,7 +143,7 @@ function AppNavigator() {
           <Ionicons name="briefcase" size={32} color="#B8520B" />
         </View>
         <Text style={{ fontSize: 20, fontWeight: '900', color: '#1F130D', marginBottom: 8 }}>Admin access is website-only</Text>
-        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 18 }}>Open the Mead Administration website in your browser.</Text>
+        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 18 }}>Open the Lehem Administration website in your browser.</Text>
         {Platform.OS === 'web' && <Text style={{ fontSize: 12, color: '#B8520B', marginBottom: 32 }}>http://localhost:5173</Text>}
         <TouchableOpacity 
           onPress={logout}
@@ -168,21 +171,8 @@ function AppNavigator() {
     */
   }
 
-  // CASHIER - Native mobile app only
+  // CASHIER
   if (role === 'cashier') {
-    if (Platform.OS === 'web') {
-      return (
-        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="CustomerLanding">
-          <Stack.Screen name="CustomerLanding" component={CustomerLandingScreen} />
-          <Stack.Screen name="MenuScreen" component={MenuScreen} />
-          <Stack.Screen name="FoodDetailScreen" component={FoodDetailScreen} />
-          <Stack.Screen name="CartScreen" component={CartScreen} />
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="Signup" component={SignupScreen} />
-        </Stack.Navigator>
-      );
-    }
-
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="CashierDashboard">
         <Stack.Screen name="CashierDashboard" component={CashierDashboardScreen} />
@@ -262,9 +252,10 @@ function AppNavigator() {
 export default function App() {
   return (
     <AuthProvider>
-      <NavigationContainer linking={linking}>
+      <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'Lehem Caffe and Restaurant' }}>
         <AppNavigator />
       </NavigationContainer>
+      <AppDialog />
     </AuthProvider>
   );
 }
