@@ -245,6 +245,23 @@ test('the full order: customer, waiter, chef, waiter, cashier', async () => {
   assert.deepEqual([receipt.amount, receipt.cashierName, receipt.waiterName], [300, 'cashier', 'waiter']);
 });
 
+test('the kitchen sees which waiter picked up the food', async () => {
+  const { _id: id } = (await order('waiter')).data.order;
+  const pickUp = (as) => call('PUT', `/api/orders/${id}/pick-up`, { as });
+  assert.equal((await pickUp('waiter')).status, 400);
+  await setStatus('kitchen', id, 'Preparing');
+  await setStatus('kitchen', id, 'Ready');
+  assert.equal((await pickUp('customer')).status, 403);
+  assert.equal((await pickUp('kitchen')).status, 403);
+  assert.equal((await pickUp('waiter')).status, 200);
+  assert.match((await pickUp('waiter')).data.message, /already picked up/);
+
+  const queue = (await call('GET', '/api/orders/incoming', { as: 'kitchen' })).data.orders;
+  const seen = queue.find((o) => o._id === id);
+  assert.deepEqual([seen.status, seen.pickedUpBy], ['Ready', 'waiter']);
+  assert.equal((await setStatus('waiter', id, 'Served')).data.order.pickedUpBy, 'waiter');
+});
+
 test('a waiter cannot cancel an order after taking the money', async () => {
   const { _id: id } = (await order('waiter')).data.order;
   await collect('waiter', id);
@@ -280,6 +297,38 @@ test('a shortage is reported to the manager and only real money is revenue', asy
   assert.equal((await call('GET', '/api/admin/revenue', { as: 'cashier' })).status, 403);
 });
 
+test('the waiter is told about their own missing money', async () => {
+  const reports = async () => (await call('GET', '/api/orders/waiter/reports', { as: 'waiter' })).data;
+  const start = await reports();
+  const { _id: id } = (await order('waiter')).data.order;
+  await collect('waiter', id);
+  await confirm('cashier', id, { receivedAmount: 249.9, note: 'Please check' });
+
+  const told = await reports();
+  assert.deepEqual([told.unseen - start.unseen, Math.round((told.missing - start.missing) * 100)], [1, 5010]);
+  const [report] = told.reports;
+  assert.deepEqual([report.orderId, report.expected, report.received, report.missing, report.note, report.cashierName, report.seen],
+    [id, 300, 249.9, 50.1, 'Please check', 'cashier', false]);
+
+  assert.equal((await call('PUT', '/api/orders/waiter/reports/seen', { as: 'waiter' })).status, 200);
+  assert.equal((await reports()).unseen, 0);
+
+  // Settled by the manager: still listed, no longer counted as missing
+  await call('PUT', `/api/admin/reports/${report._id}`, { as: 'manager', body: { status: 'Resolved' } });
+  const settled = await reports();
+  assert.deepEqual([settled.missing, settled.reports[0].status], [start.missing, 'Resolved']);
+
+  // Paid in full: no report
+  const { _id: full } = (await order('waiter')).data.order;
+  await collect('waiter', full);
+  await confirm('cashier', full);
+  assert.equal((await reports()).reports.length, told.reports.length);
+
+  for (const as of ['customer', 'cashier', 'kitchen']) {
+    assert.equal((await call('GET', '/api/orders/waiter/reports', { as })).status, 403);
+  }
+});
+
 test('food served but never paid for shows up for the manager', async () => {
   const { _id: id } = (await order('waiter')).data.order;
   const unpaid = async () => (await call('GET', '/api/admin/revenue', { as: 'manager' })).data.unpaid;
@@ -295,7 +344,42 @@ test("the day starts at midnight in Ethiopia", () => {
   assert.equal(startOfToday(Date.parse('2026-12-31T21:01:00Z')).toISOString(), '2026-12-31T21:00:00.000Z');
 });
 
+test('delivery: only people the admin approved can order it', async () => {
+  const deliver = (as) => order(as, { serviceType: 'delivery', deliveryAddress: { street: 'Piazza', latitude: 7.0499, longitude: 38.4756 } });
+  const allow = (as, value) => call('PUT', `/api/users/${ids.customer}`, { as, body: { deliveryApproved: value } });
+
+  const refused = await deliver('customer');
+  assert.equal(refused.status, 403);
+  assert.equal(refused.data.code, 'DELIVERY_NOT_APPROVED');
+  assert.equal((await deliver('waiter')).status, 403);
+  assert.equal((await order('customer')).status, 201); // Dine-in still works
+
+  // Customers and other staff cannot approve anyone
+  assert.equal((await allow('customer', true)).status, 403);
+  assert.equal((await allow('cashier', true)).status, 403);
+  await call('PUT', '/api/auth/profile', { as: 'customer', body: { deliveryApproved: true } });
+  assert.equal((await deliver('customer')).status, 403);
+
+  // The customer hears about the approval straight away
+  const socket = connect(base, { auth: { token: tokens.customer }, transports: ['websocket'] });
+  await new Promise((resolve) => socket.on('connect', resolve));
+  const heard = new Promise((resolve) => socket.on('delivery_access_updated', resolve));
+  assert.equal((await allow('manager', true)).status, 200);
+  assert.deepEqual(await heard, { approved: true });
+  socket.disconnect();
+
+  assert.equal((await call('GET', '/api/auth/profile', { as: 'customer' })).data.user.deliveryApproved, true);
+  const placed = await deliver('customer');
+  assert.equal(placed.status, 201);
+  assert.equal(placed.data.order.deliveryAddress.city, 'Hawassa');
+  assert.equal(placed.data.order.deliveryAddress.latitude, 7.0499);
+
+  await allow('manager', false);
+  assert.equal((await deliver('customer')).status, 403);
+});
+
 test('delivery: only a driver can carry it, and it needs an address', async () => {
+  await User.updateOne({ _id: ids.customer }, { deliveryApproved: true });
   assert.equal((await order('customer', { serviceType: 'delivery' })).status, 400);
   const { _id: id } = (await order('customer', { serviceType: 'delivery', deliveryAddress: { street: 'ASTU' } })).data.order;
   await approve('waiter', id);

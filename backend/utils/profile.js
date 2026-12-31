@@ -11,6 +11,7 @@ const publicUser = (user) => ({
   shift: user.shift || '',
   profileImage: user.profileImage || '',
   active: user.active,
+  deliveryApproved: Boolean(user.deliveryApproved),
   role: normalizeRole(user.role),
 });
 

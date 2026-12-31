@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal, Platform, Alert } from 'react-native';
+import { askFirst } from '../../utils/dialog';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { authHeaders } from '../../api/auth';
@@ -103,7 +104,7 @@ export default function StaffManagementScreen({ navigation }) {
       body: JSON.stringify({ active: newActive })
     }).then(res => res.json()).then(j => {
       if (!j.success) {
-        alert(j.message || 'Could not update this staff member.');
+        Alert.alert('Error', j.message || 'Could not update this staff member.');
         setStaffList(list => list.map(s => s.id === id ? { ...s, status: member.status } : s));
       }
     }).catch(err => {
@@ -113,14 +114,14 @@ export default function StaffManagementScreen({ navigation }) {
 
   const handleAddStaff = async () => {
     if (!newName || !newRole || !newEmail || !newPhone) {
-      alert('Please fill in all fields');
+      Alert.alert('Error', 'Please fill in all fields');
       return;
     }
 
     // Check if staff with this email already exists
     const emailExists = staffList.some(s => s.email.toLowerCase() === newEmail.trim().toLowerCase());
     if (emailExists) {
-      alert('This staff already exists');
+      Alert.alert('Error', 'This staff already exists');
       return;
     }
 
@@ -156,11 +157,11 @@ export default function StaffManagementScreen({ navigation }) {
         setNewPhone('');
         setAddModalVisible(false);
       } else {
-        alert(j.message || 'This staff already exists');
+        Alert.alert('Error', j.message || 'This staff already exists');
       }
     }).catch(err => {
       console.error('Add staff error', err);
-      alert('Failed to add staff');
+      Alert.alert('Error', 'Failed to add staff');
     });
   };
 
@@ -275,7 +276,7 @@ export default function StaffManagementScreen({ navigation }) {
                   <View className="flex-row items-center space-x-2">
                     <TouchableOpacity 
                       onPress={() => {
-                        alert(`Staff Details:\nName: ${member.name}\nRole: ${member.role}\nEmail: ${member.email}\nPhone: ${member.phone}`);
+                        Alert.alert('Staff Details', `Name: ${member.name}\nRole: ${member.role}\nEmail: ${member.email}\nPhone: ${member.phone}`);
                       }}
                       className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 items-center justify-center shadow-sm active:scale-95"
                     >
@@ -283,7 +284,7 @@ export default function StaffManagementScreen({ navigation }) {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => toggleDutyStatus(member.id)}
+                      onPress={() => askFirst(`Do you want to ${member.status === 'Active' ? 'deactivate' : 'activate'} ${member.name}?`, () => toggleDutyStatus(member.id), { danger: member.status === 'Active' })}
                       className={`px-3 py-1.5 rounded-full border shrink-0 ${member.status === 'Active' ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-100 border-slate-200'}`}
                     >
                       <Text className={`text-[10px] font-bold ${member.status === 'Active' ? 'text-emerald-600' : 'text-slate-500'}`}>

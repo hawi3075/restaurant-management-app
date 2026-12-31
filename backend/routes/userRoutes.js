@@ -3,6 +3,7 @@ const router = express.Router();
 const User = require('../models/User');
 const { MANAGERS, ROLES, normalizeRole, requireAuth, requireRole, manageError } = require('../middleware/auth');
 const { emailTaken, getProfile, updateProfile } = require('../utils/profile');
+const { emitToUser } = require('../utils/realtime');
 
 // Signed-in user's own profile. Must stay above the /:id routes.
 router.get('/profile', requireAuth, getProfile);
@@ -36,10 +37,13 @@ router.put('/:id', async (req, res) => {
 
   if (role) user.role = role;
   if (typeof updates.active === 'boolean') user.active = updates.active;
+  if (typeof updates.deliveryApproved === 'boolean') user.deliveryApproved = updates.deliveryApproved;
   for (const field of ['name', 'email', 'phone', 'profileImage', 'shift']) {
     if (typeof updates[field] === 'string') user[field] = updates[field].trim();
   }
+  const deliveryChanged = user.isModified('deliveryApproved');
   await user.save();
+  if (deliveryChanged) emitToUser(req, user._id, 'delivery_access_updated', { approved: user.deliveryApproved });
 
   const out = user.toObject();
   delete out.password;

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, StatusBar, Modal, TextInput, 
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
 
 export default function ReviewManagementScreen({ navigation }) {
   const [reviews, setReviews] = useState([]);
@@ -70,16 +71,7 @@ export default function ReviewManagementScreen({ navigation }) {
   };
 
   const confirmDelete = (id) => {
-    if (Platform.OS === 'web') {
-      if (window.confirm('Are you sure you want to delete this review?')) {
-        handleDelete(id);
-      }
-    } else {
-      Alert.alert('Delete Review', 'Are you sure?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => handleDelete(id) }
-      ]);
-    }
+    askFirst('Do you want to delete this review?', () => handleDelete(id), { danger: true });
   };
 
   const handleDelete = async (id) => {

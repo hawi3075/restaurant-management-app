@@ -1,14 +1,22 @@
 import React, { useState, useEffect, useCallback, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, Modal, TextInput, ActivityIndicator, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, Modal, ActivityIndicator, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import io from 'socket.io-client';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
 
 const API_URL = BACKEND_URL;
 const SOCKET_URL = API_URL;
+
+// Pending: approved by the waiter, the chef has not accepted it yet.
+// Cooking: accepted by the chef. Ready: waiting to be served or delivered.
+const kitchenStatus = (status) =>
+  ({ Confirmed: 'Pending', Preparing: 'Cooking' }[status] || status);
 
 export default function KitchenDashboardScreen({ route, navigation }) {
   const authContext = useContext(AuthContext);
@@ -21,6 +29,14 @@ export default function KitchenDashboardScreen({ route, navigation }) {
 
   const [activeTab, setActiveTab] = useState('All');
   const [kitchenOrders, setKitchenOrders] = useState([]);
+  const [pickupNotice, setPickupNotice] = useState('');
+
+  // The pick-up message closes by itself
+  useEffect(() => {
+    if (!pickupNotice) return undefined;
+    const timer = setTimeout(() => setPickupNotice(''), 8000);
+    return () => clearTimeout(timer);
+  }, [pickupNotice]);
 
   const formatOrderData = (ordersList) => {
     return (ordersList || []).map((order, index) => {
@@ -50,11 +66,12 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         id: order._id || order.id || `k${index + 1}`,
         table: order.table?.tableNumber ? `Table ${String(order.table.tableNumber).padStart(2, '0')}` : (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'),
         time: order.createdAt ? new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now',
-        status: order.status === 'Pending' ? 'Pending' : order.status === 'Confirmed' || order.status === 'Preparing' || order.status === 'Cooking' ? 'Cooking' : order.status === 'Ready' ? 'Ready' : order.status,
+        status: kitchenStatus(order.status),
         source: order.paymentMethod === 'telebirr' ? 'Telebirr Order' : (order.serviceType || 'Customer App'),
         deliveryAddress: formattedAddress,
         phone: order.phone || order.customerPhone || null,
         serviceType: order.serviceType || 'dine-in',
+        pickedUpBy: order.pickedUpAt ? order.pickedUpBy || 'the waiter' : '',
         totalAmount: `ETB ${finalTotal.toFixed(2)}`,
         items: orderItems,
         image: null
@@ -99,19 +116,27 @@ export default function KitchenDashboardScreen({ route, navigation }) {
       auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
 
-    // Sent once the payment is approved
+    // Sent once a waiter approves the order
     socket.on('new_kitchen_order', (newOrder) => {
       const [formatted] = formatOrderData([newOrder]);
       setKitchenOrders(prev => [formatted, ...prev.filter(o => String(o.id) !== String(formatted.id))]);
     });
 
+    // A waiter took the food from the kitchen
+    socket.on('food_picked_up', (order) => {
+      const [formatted] = formatOrderData([order]);
+      setKitchenOrders(prev => prev.map(o => (String(o.id) === String(formatted.id) ? formatted : o)));
+      setPickupNotice(`${formatted.table} picked up by ${formatted.pickedUpBy}`);
+    });
+
     socket.on('order_status_updated', (data) => {
+      if (data.status === 'Out for Delivery') setPickupNotice('Delivery order picked up by the driver');
       const finished = ['Served', 'Cancelled', 'Out for Delivery'].includes(data.status);
-      const updatedStatus = data.status === 'Preparing' || data.status === 'Confirmed' ? 'Cooking' : data.status;
+      const updatedStatus = kitchenStatus(data.status);
 
       setKitchenOrders(prev => finished
         ? prev.filter(o => String(o.id) !== String(data.id))
-        : prev.map(o => (String(o.id) === String(data.id) ? { ...o, status: updatedStatus } : o)));
+        : prev.map(o => (String(o.id) === String(data.id) ? { ...o, status: updatedStatus, pickedUpBy: '' } : o)));
     });
 
     return () => {
@@ -202,12 +227,12 @@ export default function KitchenDashboardScreen({ route, navigation }) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Failed to update order');
 
-      const localStatus = newStatus === 'Preparing' || newStatus === 'Cooking' ? 'Cooking' : newStatus;
+      const localStatus = kitchenStatus(newStatus);
       setKitchenOrders((prev) => prev.map((order) => (order.id === id ? { ...order, status: localStatus } : order)));
       
       const successMsg = newStatus === 'Ready' 
         ? 'Order marked as Ready! It is now synced to the Driver or Waiter queue.' 
-        : `Order status updated to ${newStatus}`;
+        : 'Order accepted. It is now in Cooking.';
       Alert.alert('Success', successMsg);
     } catch (error) {
       console.error('Update Kitchen Order Error:', error);
@@ -230,7 +255,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
 
         {/* Top Header */}
         <View className="pt-12 px-5 pb-4 bg-white border-b border-[#EAE3DE] flex-row justify-between items-center">
-          <TouchableOpacity onPress={() => setProfileModalVisible(true)} className="flex-row items-center">
+          <TouchableOpacity onPress={() => setProfileModalVisible(true)} className="flex-row items-center flex-1 pr-2">
             <View className="w-9 h-9 bg-[#FEF7F3] rounded-full border border-[#B8520B]/30 items-center justify-center mr-2.5 overflow-hidden">
               {chefImage ? (
                 <Image source={{ uri: chefImage }} className="w-full h-full" />
@@ -238,17 +263,30 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                 <Ionicons name="restaurant" size={16} color="#B8520B" />
               )}
             </View>
-            <View>
-              <Text className="text-sm font-black text-[#1F130D]">{chefName}</Text>
-              <Text className="text-[10px] text-gray-400">Tap profile to edit</Text>
+            <View className="flex-1">
+              <Text className="text-sm font-black text-[#1F130D]" numberOfLines={1}>{chefName}</Text>
+              <Text className="text-[10px] text-gray-400" numberOfLines={1}>Tap profile to edit</Text>
             </View>
           </TouchableOpacity>
           
-          <TouchableOpacity onPress={fetchKitchenOrders} className="bg-[#FEF7F3] px-3 py-1.5 rounded-xl border border-[#B8520B]/20 flex-row items-center active:scale-95">
+          <LanguageButton className="mr-2" />
+          <TouchableOpacity onPress={fetchKitchenOrders} className="bg-[#FEF7F3] h-9 px-3 rounded-xl border border-[#B8520B]/20 flex-row items-center active:scale-95">
             <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse" />
             <Text className="text-[11px] font-bold text-[#B8520B]">Sync Live</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Food picked up message */}
+        {pickupNotice ? (
+          <TouchableOpacity
+            onPress={() => setPickupNotice('')}
+            className="mx-5 mt-3 bg-[#FEF7F3] border border-[#B8520B] rounded-xl p-3 flex-row items-center"
+          >
+            <Ionicons name="checkmark-done-circle" size={20} color="#B8520B" />
+            <Text className="text-sm font-bold text-[#B8520B] ml-2 flex-1">{pickupNotice}</Text>
+            <Ionicons name="close" size={16} color="#B8520B" />
+          </TouchableOpacity>
+        ) : null}
 
         {/* Main Content Scrollable */}
         <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-20">
@@ -312,7 +350,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                 </View>
                 <View className={`px-2.5 py-1 rounded-full ${order.status === 'Pending' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : order.status === 'Cooking' ? 'bg-amber-50 border border-amber-200' : 'bg-green-50 border border-green-200'}`}>
                   <Text className={`text-[10px] font-bold ${order.status === 'Pending' ? 'text-[#B8520B]' : order.status === 'Cooking' ? 'text-amber-600' : 'text-green-600'}`}>
-                    {order.status}
+                    {order.pickedUpBy ? 'Picked Up' : order.status}
                   </Text>
                 </View>
               </View>
@@ -346,7 +384,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                 <View className="flex-row gap-2">
                   {order.status === 'Pending' && (
                     <TouchableOpacity 
-                      onPress={() => updateOrderStatus(order.id, 'Preparing')}
+                      onPress={() => askFirst(`Do you want to accept ${order.table} and start cooking?`, () => updateOrderStatus(order.id, 'Preparing'))}
                       className="bg-[#B8520B] px-4 py-2 rounded-xl flex-row items-center active:scale-95 shadow-md shadow-[#B8520B]/30"
                     >
                       <Ionicons name="flame" size={14} color="white" style={{ marginRight: 4 }} />
@@ -355,20 +393,25 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                   )}
                   {order.status === 'Cooking' && (
                     <TouchableOpacity 
-                      onPress={() => updateOrderStatus(order.id, 'Ready')}
+                      onPress={() => askFirst(`Is the food for ${order.table} ready?`, () => updateOrderStatus(order.id, 'Ready'))}
                       className="bg-emerald-600 px-4 py-2 rounded-xl flex-row items-center active:scale-95 shadow-md shadow-emerald-600/30"
                     >
                       <Ionicons name="checkmark-circle" size={14} color="white" style={{ marginRight: 4 }} />
                       <Text className="text-xs font-bold text-white">Mark as Ready</Text>
                     </TouchableOpacity>
                   )}
-                  {order.status === 'Ready' && (
+                  {order.status === 'Ready' && (order.pickedUpBy ? (
+                    <View className="bg-[#FEF7F3] px-3 py-1.5 rounded-xl border border-[#B8520B]/30 flex-row items-center">
+                      <Ionicons name="checkmark-done" size={13} color="#B8520B" style={{ marginRight: 4 }} />
+                      <Text className="text-[10px] font-bold text-[#B8520B]">Picked up by {order.pickedUpBy}</Text>
+                    </View>
+                  ) : (
                     <View className="bg-green-50 px-3 py-1.5 rounded-xl border border-green-200">
                       <Text className="text-[10px] font-bold text-green-700">
                         {order.serviceType === 'delivery' ? 'Ready for Driver Pickup' : 'Ready for Waiter Pickup'}
                       </Text>
                     </View>
-                  )}
+                  ))}
                 </View>
               </View>
             </View>
@@ -416,7 +459,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                 <Text className="text-white text-xs font-bold">Save Changes</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={handleLogout} className="bg-red-50 border border-red-200 py-3 rounded-xl items-center flex-row justify-center active:scale-95">
+              <TouchableOpacity onPress={() => askFirst('Do you want to log out?', handleLogout, { danger: true })} className="bg-red-50 border border-red-200 py-3 rounded-xl items-center flex-row justify-center active:scale-95">
                 <Ionicons name="log-out-outline" size={14} color="#DC2626" style={{ marginRight: 6 }} />
                 <Text className="text-red-600 font-bold text-xs">Log Out</Text>
               </TouchableOpacity>

@@ -1,12 +1,19 @@
 import React, { useEffect, useState, useContext } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView,
-  StatusBar, Image, ActivityIndicator,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  StatusBar,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
+import { Text } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
 
 export default function CustomerLandingScreen({ navigation }) {
   const { user, logout } = useContext(AuthContext);
@@ -15,7 +22,6 @@ export default function CustomerLandingScreen({ navigation }) {
   const [isLoading, setIsLoading]        = useState(true);
   const [cartCount, setCartCount]        = useState(0);
   const [successItemHoverId, setSuccessItemHoverId] = useState(null);
-  const [showLogoutConfirm, setShowLogoutConfirm]   = useState(false);
   
   // Auth warning modal state for checkout
   const [showAuthWarning, setShowAuthWarning]       = useState(false);
@@ -211,7 +217,7 @@ export default function CustomerLandingScreen({ navigation }) {
   };
 
   const handleLogoutPress = () => {
-    setShowLogoutConfirm(true);
+    askFirst('Do you want to log out of your account?', performLogout, { danger: true });
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -229,43 +235,22 @@ export default function CustomerLandingScreen({ navigation }) {
             </View>
 
             <View className="flex-row justify-between items-center mb-6">
-              <View>
+              <View className="flex-1 pr-2">
                 <Text className="text-[10px] font-black text-[#B8520B] uppercase tracking-widest">
                   Welcome to
                 </Text>
-                <Text className="text-xl font-black text-white">Mead Restaurant 🍽️</Text>
+                <Text className="text-xl font-black text-white">Lehem Caffe and Restaurant 🍽️</Text>
               </View>
 
-              <View className="flex-row items-center space-x-2">
+              <LanguageButton dark />
+              {user && (
                 <TouchableOpacity
-                  onPress={handleGoToCart}
-                  className="w-10 h-10 bg-[#B8520B]/20 rounded-2xl items-center justify-center border border-[#B8520B]/40 relative"
-                  title="Cart"
+                  onPress={() => navigation.navigate('CustomerProfileScreen')}
+                  className="ml-2 w-10 h-10 bg-[#B8520B] rounded-2xl items-center justify-center"
                 >
-                  <Ionicons name="cart-outline" size={20} color="#B8520B" />
-                  {cartCount > 0 && (
-                    <View className="absolute -top-1 -right-1 w-4 h-4 bg-[#B8520B] rounded-full items-center justify-center">
-                      <Text className="text-white text-[9px] font-black">{cartCount}</Text>
-                    </View>
-                  )}
+                  <Ionicons name="person" size={18} color="white" />
                 </TouchableOpacity>
-
-                {user ? (
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('CustomerProfileScreen')}
-                    className="w-10 h-10 bg-[#B8520B] rounded-2xl items-center justify-center"
-                  >
-                    <Ionicons name="person" size={18} color="white" />
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    onPress={() => navigation.navigate('Login')}
-                    className="bg-[#B8520B] px-4 py-2 rounded-2xl"
-                  >
-                    <Text className="text-white text-[11px] font-black">Sign In</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+              )}
           </View>
 
             <Text className="text-3xl font-black text-white leading-tight mb-2">
@@ -437,8 +422,8 @@ export default function CustomerLandingScreen({ navigation }) {
                         </View>
 
                         <View className="mt-auto pt-1">
-                          <View className="flex-row justify-between items-center mb-1.5">
-                            <Text className="font-black text-xs text-[#1F130D]">
+                          <View className="flex-row flex-wrap gap-y-1 justify-between items-center mb-1.5">
+                            <Text className="font-black text-xs text-[#1F130D]" numberOfLines={1}>
                               Br {item.price.toFixed(2)}
                             </Text>
 
@@ -581,38 +566,6 @@ export default function CustomerLandingScreen({ navigation }) {
           </View>
         )}
 
-        {/* ══ LOGOUT CONFIRMATION CUSTOM MODAL ════════════════════════ */}
-        {showLogoutConfirm && (
-          <View className="absolute inset-0 bg-black/70 z-50 items-center justify-center p-5">
-            <View className="w-full max-w-xs bg-[#1F130D] border border-[#B8520B]/40 rounded-3xl p-6 items-center shadow-2xl">
-              <View className="w-12 h-12 bg-[#B8520B]/20 rounded-2xl items-center justify-center mb-3 border border-[#B8520B]/40">
-                <Ionicons name="log-out-outline" size={24} color="#B8520B" />
-              </View>
-              <Text className="text-white text-base font-black mb-1 text-center">Confirm Logout</Text>
-              <Text className="text-slate-400 text-xs text-center mb-5 leading-relaxed">
-                Are you sure you want to logout from your account?
-              </Text>
-              <View className="flex-row space-x-3 w-full">
-                <TouchableOpacity
-                  onPress={() => setShowLogoutConfirm(false)}
-                  className="flex-1 bg-white/10 py-2.5 rounded-xl items-center border border-white/20"
-                >
-                  <Text className="text-white text-xs font-black">Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => {
-                    setShowLogoutConfirm(false);
-                    performLogout();
-                  }}
-                  className="flex-1 bg-[#B8520B] py-2.5 rounded-xl items-center"
-                >
-                  <Text className="text-white text-xs font-black">Logout</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        )}
-
         {/* ══ BOTTOM NAV BAR ════════════════════════════════════════════ */}
         {/* Order fixed to match MenuScreen / CartScreen: Home, Orders, Menu, Cart, Profile */}
         <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 py-2.5 flex-row justify-between items-center shadow-lg">
@@ -629,15 +582,7 @@ export default function CustomerLandingScreen({ navigation }) {
               <Ionicons name="receipt-outline" size={18} color="#757575" />
               <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Orders</Text>
             </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-              className="items-center"
-            >
-              <Ionicons name="log-in-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
-            </TouchableOpacity>
-          )}
+          ) : null}
 
           <TouchableOpacity
             onPress={() => navigation.navigate('MenuScreen')}
@@ -667,11 +612,11 @@ export default function CustomerLandingScreen({ navigation }) {
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              onPress={() => navigation.navigate('Signup')}
+              onPress={() => navigation.navigate('Login')}
               className="items-center"
             >
-              <Ionicons name="person-add-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign Up</Text>
+              <Ionicons name="log-in-outline" size={18} color="#757575" />
+              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
             </TouchableOpacity>
           )}
         </View>

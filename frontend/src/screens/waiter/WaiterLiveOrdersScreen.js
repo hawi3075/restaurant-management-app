@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, Modal, TextInput, ActivityIndicator, Animated, Platform } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, Modal, ActivityIndicator, Animated, Platform, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import io from 'socket.io-client';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
+import { askFirst } from '../../utils/dialog';
 
 export default function WaiterDashboardScreen({ route, navigation }) {
   const authContext = useContext(AuthContext);
@@ -140,7 +142,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
-        alert('Permission to access camera roll is required!');
+        Alert.alert('Error', 'Permission to access camera roll is required!');
         return;
       }
 
@@ -184,7 +186,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       setProfileModalVisible(false);
     } catch (error) {
       console.error('Save Profile Error:', error);
-      alert(error.message || 'Could not save profile settings.');
+      Alert.alert('Error', error.message || 'Could not save profile settings.');
     }
   };
 
@@ -283,7 +285,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
       }
     } catch (error) {
       console.error('Update Order Status Error:', error);
-      alert(error.message || 'Unable to update order status');
+      Alert.alert('Error', error.message || 'Unable to update order status');
     }
   };
 
@@ -434,7 +436,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
                   {order.status === 'Ready' && (
                     <TouchableOpacity 
                       activeOpacity={0.8}
-                      onPress={() => updateOrderStatus(order.id, 'Served')}
+                      onPress={() => askFirst('Did you serve this food to the customer?', () => updateOrderStatus(order.id, 'Served'))}
                       className="bg-[#B8520B] px-4 py-2.5 rounded-xl flex-row items-center shadow-md"
                     >
                       <Ionicons name="restaurant" size={13} color="white" style={{ marginRight: 5 }} />

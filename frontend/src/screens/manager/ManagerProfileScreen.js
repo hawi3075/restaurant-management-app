@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
 
 const API_URL = BACKEND_URL;
 
@@ -222,7 +223,7 @@ export default function ManagerProfileScreen({ navigation }) {
 
           {/* Logout Option */}
           <TouchableOpacity
-            onPress={async () => {
+            onPress={() => askFirst('Do you want to log out?', async () => {
               try {
                 await authContext.logout();
                 navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
@@ -230,7 +231,7 @@ export default function ManagerProfileScreen({ navigation }) {
                 console.error('Logout navigation error', err);
                 navigation.navigate('Login');
               }
-            }}
+            }, { danger: true })}
             className="bg-red-50 p-4 rounded-3xl border-2 border-red-100 flex-row items-center justify-between shadow-md active:scale-95"
           >
             <View className="flex-row items-center space-x-3.5">

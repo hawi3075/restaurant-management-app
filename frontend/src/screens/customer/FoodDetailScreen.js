@@ -1,50 +1,65 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, TextInput, Animated, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, Animated, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
+import StarRating from '../../components/StarRating';
 
 const API_URL = BACKEND_URL;
 
 export default function FoodDetailScreen({ route, navigation }) {
   const { user } = useContext(AuthContext);
   const foodItem = route?.params?.foodItem || null;
+  const dishId = foodItem?.id || foodItem?._id || '';
 
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [userRating, setUserRating] = useState(5);
+  const [userRating, setUserRating] = useState(0);
   const [userComment, setUserComment] = useState('');
+  const [isPosting, setIsPosting] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [isLoadingReviews, setIsLoadingReviews] = useState(true);
 
   // Animation values for interactive polish
   const [scrollY] = useState(new Animated.Value(0));
 
-  useEffect(() => {
-    const loadReviews = async () => {
-      try {
-        setIsLoadingReviews(true);
-        const response = await fetch(`${API_URL}/api/reviews?itemId=${foodItem?.id || ''}`);
-        const data = await response.json();
-        const items = Array.isArray(data) ? data : data.reviews || [];
-        setReviews(
-          items.slice(0, 5).map((review) => ({
-            id: review._id || review.id,
-            name: review.user?.name || 'Guest',
-            rating: Number(review.rating || 5),
-            comment: review.comment || '',
-            date: review.createdAt ? new Date(review.createdAt).toLocaleDateString() : 'Recently',
-          }))
-        );
-      } catch (error) {
-        console.error('Fetch Reviews Error:', error);
-        setReviews([]);
-      } finally {
-        setIsLoadingReviews(false);
-      }
-    };
+  const loadReviews = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/reviews?itemId=${dishId}`);
+      const data = await response.json();
+      const items = Array.isArray(data) ? data : data.reviews || [];
+      setReviews(
+        items.map((review) => ({
+          id: review._id || review.id,
+          name: review.user?.name || 'Guest',
+          rating: Number(review.rating || 5),
+          comment: review.comment || '',
+          date: review.createdAt ? new Date(review.createdAt).toLocaleDateString() : 'Recently',
+        }))
+      );
+    } catch (error) {
+      console.error('Fetch Reviews Error:', error);
+    } finally {
+      setIsLoadingReviews(false);
+    }
+  };
 
-    loadReviews();
-  }, []);
+  useEffect(() => { loadReviews(); }, []);
+
+  // Real score from customers. Dishes without reviews show the menu's rating.
+  const averageRating = reviews.length > 0
+    ? (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1)
+    : foodItem?.rating;
+
+  const askToSignIn = () => Alert.alert(
+    'Sign In Required 🔒',
+    'Please log in first.',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log In', onPress: () => navigation.navigate('Login') },
+    ]
+  );
 
   const handleAddToCart = () => {
     if (!foodItem) return;
@@ -60,14 +75,7 @@ export default function FoodDetailScreen({ route, navigation }) {
     // when signed out. Now it redirects to Login first, same pattern as
     // MenuScreen and CartScreen.
     if (!user) {
-      Alert.alert(
-        'Sign In Required 🔒',
-        'Please log in first.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => navigation.navigate('Login') },
-        ]
-      );
+      askToSignIn();
       return;
     }
 
@@ -79,18 +87,35 @@ export default function FoodDetailScreen({ route, navigation }) {
     });
   };
 
-  const handleAddReview = () => {
-    if (!userComment.trim()) return;
-    const newReview = {
-      id: Date.now(),
-      name: 'Hawi Girma',
-      rating: userRating,
-      comment: userComment,
-      date: 'Just now'
-    };
-    setReviews([newReview, ...reviews]);
-    setUserComment('');
-    setShowReviewModal(false);
+  const handleAddReview = async () => {
+    if (!user) {
+      askToSignIn();
+      return;
+    }
+    if (!userRating) {
+      Alert.alert('Choose your stars', 'Please tap a star to rate this dish.');
+      return;
+    }
+    try {
+      setIsPosting(true);
+      const token = await AsyncStorage.getItem('token');
+      const response = await fetch(`${API_URL}/api/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ menuItemId: dishId, rating: userRating, comment: userComment.trim() })
+      });
+      if (!response.ok) throw new Error((await response.json()).message);
+
+      setUserRating(0);
+      setUserComment('');
+      setShowReviewModal(false);
+      Alert.alert('Thank you!', 'Your review has been posted.');
+      await loadReviews();
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Could not post your review. Please try again.');
+    } finally {
+      setIsPosting(false);
+    }
   };
 
   if (!foodItem) {
@@ -154,7 +179,7 @@ export default function FoodDetailScreen({ route, navigation }) {
             <View className="absolute bottom-5 left-5 flex-row items-center space-x-2">
               <View className="bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full flex-row items-center shadow-sm border border-white/40">
                 <Ionicons name="star" size={12} color="#D97706" style={{ marginRight: 4 }} />
-                <Text className="text-xs font-black text-[#1F130D]">{foodItem.rating} <Text className="text-[10px] font-normal text-gray-500">(120+ reviews)</Text></Text>
+                <Text className="text-xs font-black text-[#1F130D]">{averageRating} <Text className="text-[10px] font-normal text-gray-500">({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})</Text></Text>
               </View>
               <View className="bg-[#B8520B]/90 backdrop-blur-md px-3 py-1.5 rounded-full flex-row items-center shadow-sm">
                 <Ionicons name="time-outline" size={12} color="white" style={{ marginRight: 4 }} />
@@ -222,20 +247,10 @@ export default function FoodDetailScreen({ route, navigation }) {
                   <Text className="text-xs font-black text-[#1F130D] mb-1">Rate this dish</Text>
                   <Text className="text-[10px] text-gray-400 mb-3">Tap stars to assign a rating score</Text>
                   
-                  <View className="flex-row space-x-2 mb-4">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <TouchableOpacity key={star} onPress={() => setUserRating(star)} className="p-1">
-                        <Ionicons 
-                          name={star <= userRating ? "star" : "star-outline"} 
-                          size={24} 
-                          color="#B8520B" 
-                        />
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                  <StarRating value={userRating} onChange={setUserRating} />
 
                   <TextInput 
-                    placeholder="Share your experience with this food..."
+                    placeholder="Share your experience with this food (optional)"
                     placeholderTextColor="#9E9E9E"
                     multiline
                     numberOfLines={3}
@@ -247,9 +262,10 @@ export default function FoodDetailScreen({ route, navigation }) {
 
                   <TouchableOpacity 
                     onPress={handleAddReview}
-                    className="bg-[#B8520B] py-3 rounded-xl items-center shadow-sm active:opacity-90"
+                    disabled={isPosting}
+                    className={`bg-[#B8520B] py-3 rounded-xl items-center shadow-sm active:opacity-90 ${isPosting ? 'opacity-50' : ''}`}
                   >
-                    <Text className="text-xs font-black text-white">Post Review</Text>
+                    <Text className="text-xs font-black text-white">{isPosting ? 'Posting...' : 'Post Review'}</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -266,7 +282,7 @@ export default function FoodDetailScreen({ route, navigation }) {
                   <Text className="text-[10px] text-gray-400 mt-0.5">Be the first customer to share your thoughts!</Text>
                 </View>
               ) : (
-                reviews.map((rev, index) => (
+                reviews.slice(0, 5).map((rev, index) => (
                   <View 
                     key={rev.id || index} 
                     className="bg-[#F8F9FC] p-4 rounded-2xl border border-[#EAE3DE] mb-3 last:mb-0"
@@ -291,7 +307,7 @@ export default function FoodDetailScreen({ route, navigation }) {
                         />
                       ))}
                     </View>
-                    <Text className="text-xs text-gray-600 leading-relaxed">{rev.comment}</Text>
+                    {rev.comment ? <Text className="text-xs text-gray-600 leading-relaxed">{rev.comment}</Text> : null}
                   </View>
                 ))
               )}

@@ -1,19 +1,14 @@
 import React from 'react';
 import MapView, { Marker } from 'react-native-maps';
 
-export default function CustomMap({ mapRegion, onRegionChangeComplete, streetAddress }) {
+const VIEW = { latitudeDelta: 0.012, longitudeDelta: 0.012 };
+
+// Tap the map or drag the pin to choose a place
+export default function CustomMap({ position, onPick }) {
+  const pick = (event) => onPick(event.nativeEvent.coordinate);
   return (
-    <MapView
-      style={{ width: '100%', height: '100%' }}
-      region={mapRegion}
-      onRegionChangeComplete={onRegionChangeComplete}
-    >
-      <Marker 
-        coordinate={{ latitude: mapRegion.latitude, longitude: mapRegion.longitude }}
-        title="Delivery Location"
-        description={streetAddress}
-      />
+    <MapView style={{ width: '100%', height: '100%' }} region={{ ...position, ...VIEW }} onPress={pick}>
+      <Marker coordinate={position} pinColor="#B8520B" draggable onDragEnd={pick} />
     </MapView>
   );
 }
-

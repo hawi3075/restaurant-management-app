@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert } from 'react-native';
+import { Text, TextInput } from '../../i18n';
+import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -7,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { BACKEND_URL } from '../../api/backend';
+import AuthTabs from '../../components/AuthTabs';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -189,7 +192,7 @@ export default function LoginScreen() {
         throw new Error(data.message || 'Failed to reset password.');
       }
 
-      setSuccessMessage('You are update your password text');
+      setSuccessMessage('Your password has been updated.');
       
       setTimeout(() => {
         setIsForgotPassword(false);
@@ -211,7 +214,7 @@ export default function LoginScreen() {
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
         {/* Back Button Header */}
-        <View className="px-6 pt-6 pb-2 z-10">
+        <View className="px-6 pt-6 pb-2 z-10 flex-row justify-between items-center">
           <TouchableOpacity 
             onPress={() => {
               setSuccessMessage('');
@@ -233,6 +236,7 @@ export default function LoginScreen() {
           >
             <Ionicons name="arrow-back" size={20} color="#1F130D" />
           </TouchableOpacity>
+          <LanguageButton />
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-4 px-6 pb-12">
@@ -249,9 +253,11 @@ export default function LoginScreen() {
                 ? (forgotStep === 'email' 
                     ? 'Enter your email address and we will send you instructions.' 
                     : 'Enter the reset token from your email and your new password.')
-                : 'Sign in to manage staff, kitchen & deliveries'}
+                : 'Sign in to your Lehem account'}
             </Text>
           </View>
+
+          {!isForgotPassword && <AuthTabs active="Login" navigation={navigation} />}
 
           {/* Success Feedback Banner */}
           {successMessage ? (
@@ -357,7 +363,7 @@ export default function LoginScreen() {
                 </TouchableOpacity>
 
                 {/* Sign Up Link for users without an account */}
-                <TouchableOpacity onPress={() => navigation.navigate('Signup')} className="items-center mt-3">
+                <TouchableOpacity onPress={() => navigation.replace('Signup')} className="items-center mt-3">
                   <Text className="text-xs text-gray-500">Don't have an account? <Text className="text-[#B8520B] font-bold">Sign Up</Text></Text>
                 </TouchableOpacity>
               </>

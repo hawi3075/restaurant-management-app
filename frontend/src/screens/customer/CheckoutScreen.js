@@ -1,12 +1,16 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Alert, Linking, Modal, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { View, TouchableOpacity, ScrollView, StatusBar, Alert, Linking, Modal, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import CustomMap from '../../components/CustomMap';
+import io from 'socket.io-client';
+import LocationPicker from '../../components/LocationPicker';
+import OrderFoods from '../../components/OrderFoods';
 import { BACKEND_URL } from '../../api/backend';
+import { askFirst } from '../../utils/dialog';
+import { CITY, mapUrl } from '../../utils/maps';
 
 export default function CheckoutScreen({ route, navigation }) {
-  const initialTotal = route?.params?.total ?? 40.99;
   const isLoggedIn = route?.params?.isLoggedIn ?? true;
   const scrollViewRef = useRef(null);
 
@@ -14,8 +18,8 @@ export default function CheckoutScreen({ route, navigation }) {
 
   // Customer Form State
   const [fullName, setFullName] = useState('');
-  const [streetAddress, setStreetAddress] = useState('ASTU Freshman Programs');
-  const [city, setCity] = useState('Adama');
+  const [streetAddress, setStreetAddress] = useState('');
+  const [city, setCity] = useState(CITY.name);
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tableNumber, setTableNumber] = useState(route?.params?.selectedTableId || '');
@@ -25,138 +29,53 @@ export default function CheckoutScreen({ route, navigation }) {
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [isOrderComplete, setIsOrderComplete] = useState(false);
   const [cartItems, setCartItems] = useState([]);
+  const [menuItems, setMenuItems] = useState([]); // For "Add More Food"
+
+  useEffect(() => {
+    fetch(`${BACKEND_URL}/api/menu`)
+      .then(response => response.json())
+      .then(data => setMenuItems(Array.isArray(data) ? data : data.menuItems || []))
+      .catch(error => console.error('Menu fetch error:', error));
+  }, []);
 
   // Inline Validation Error State
   const [errors, setErrors] = useState({});
 
-  // Map Modal & Saved Pins State
+  // The place chosen on the map: { name, latitude, longitude }
+  const [place, setPlace] = useState(null);
   const [isMapModalVisible, setIsMapModalVisible] = useState(false);
-  const [mapLinkInput, setMapLinkInput] = useState(''); 
-  const [savedPins, setSavedPins] = useState([
-    { name: 'ASTU Freshman Programs', lat: 8.5638545, lng: 39.2824094, mapUrl: 'https://maps.google.com/?q=8.5638545,39.2824094' },
-    { name: 'ASTU stadium', lat: 8.5647086, lng: 39.2923275, mapUrl: 'https://maps.google.com/?q=8.5647086,39.2923275' }
-  ]);
-  
-  // Temporary map selection state inside modal
-  const [tempAddress, setTempAddress] = useState('ASTU Freshman Programs');
-  const [mapRegion, setMapRegion] = useState({
-    latitude: 8.5638545,
-    longitude: 39.2824094,
-    latitudeDelta: 0.005,
-    longitudeDelta: 0.005,
-  });
 
-  // Load saved pins from AsyncStorage on mount
-  useEffect(() => {
-    const loadSavedPins = async () => {
-      try {
-        const storedPins = await AsyncStorage.getItem('saved_delivery_pins');
-        if (storedPins) {
-          setSavedPins(JSON.parse(storedPins));
-        }
-      } catch (e) {
-        console.error('Failed to load saved pins', e);
-      }
-    };
-    loadSavedPins();
+  // Only people approved by the admin can order delivery. null = still checking
+  const [deliveryApproved, setDeliveryApproved] = useState(null);
+  const deliveryBlocked = serviceType === 'delivery' && !deliveryApproved;
+
+  const checkDeliveryAccess = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const response = await fetch(`${BACKEND_URL}/api/auth/profile`, { headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      setDeliveryApproved(Boolean(data.user?.deliveryApproved));
+    } catch (error) {
+      console.error('Delivery access error:', error);
+      setDeliveryApproved((now) => now ?? false);
+    }
   }, []);
 
-  const savePinToStorage = async (newPins) => {
-    setSavedPins(newPins);
-    try {
-      await AsyncStorage.setItem('saved_delivery_pins', JSON.stringify(newPins));
-    } catch (e) {
-      console.error('Failed to save pins', e);
-    }
-  };
-
-  // Upgraded parser handling Google Maps Share Links (!3d / !4d) and browser URLs
-  const handleParseGoogleMapsLink = async (url) => {
-    setMapLinkInput(url);
-    if (!url) return;
-
-    try {
-      let targetUrl = url;
-
-      let lat = null;
-      let lng = null;
-
-      // 1. Check for standard @lat,lng pattern (from browser URL bar)
-      const coordMatch = targetUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || targetUrl.match(/q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
-      if (coordMatch) {
-        lat = parseFloat(coordMatch[1]);
-        lng = parseFloat(coordMatch[2]);
-      }
-
-      // 2. Check for Google Maps Share link format containing data coordinates (!3dLat!4dLng)
-      if (!lat || !lng) {
-        const latMatch = targetUrl.match(/!3d(-?\d+\.\d+)/);
-        const lngMatch = targetUrl.match(/!4d(-?\d+\.\d+)/);
-        if (latMatch && lngMatch) {
-          lat = parseFloat(latMatch[1]);
-          lng = parseFloat(lngMatch[1]);
-        }
-      }
-
-      let placeName = lat && lng ? `Location (${lat.toFixed(4)}, ${lng.toFixed(4)})` : 'Custom Pinned Location';
-      
-      const placeMatch = targetUrl.match(/\/place\/([^/@]+)/);
-      if (placeMatch && placeMatch[1]) {
-        const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
-        if (!decoded.includes('°') && !decoded.startsWith('data=')) {
-          placeName = decoded;
-        }
-      }
-
-      if (lat && lng) {
-        setMapRegion({
-          latitude: lat,
-          longitude: lng,
-          latitudeDelta: 0.005,
-          longitudeDelta: 0.005,
-        });
-        setTempAddress(placeName);
-        setStreetAddress(placeName);
-        
-        Alert.alert('Success! 📍', `Updated location to:\n${placeName}`);
-      } else {
-        Alert.alert('Note', 'Could not read coordinates from this link. Please make sure you copy the full link shared from Google Maps.');
-      }
-    } catch (error) {
-      console.error('Error parsing map link:', error);
-    }
-  };
-
-  const handleAddPin = () => {
-    if (!tempAddress) return;
-    const existing = savedPins.find(p => p.name.toLowerCase() === tempAddress.toLowerCase());
-    const mapUrl = `https://maps.google.com/?q=${mapRegion.latitude},${mapRegion.longitude}`;
-    
-    if (!existing) {
-      const updated = [{ name: tempAddress, lat: mapRegion.latitude, lng: mapRegion.longitude, mapUrl }, ...savedPins];
-      savePinToStorage(updated);
-    }
-  };
-
-  const handleDeletePin = (pinName) => {
-    const updated = savedPins.filter(p => p.name !== pinName);
-    savePinToStorage(updated);
-  };
-
-  const handleSelectSavedPin = (pin) => {
-    setTempAddress(pin.name);
-    setStreetAddress(pin.name);
-    setMapRegion({
-      latitude: pin.lat,
-      longitude: pin.lng,
-      latitudeDelta: 0.005,
-      longitudeDelta: 0.005,
+  useEffect(() => {
+    checkDeliveryAccess();
+    // The page opens up by itself when the admin approves
+    const socket = io(BACKEND_URL, {
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
-  };
+    socket.on('delivery_access_updated', ({ approved }) => setDeliveryApproved(approved));
+    return () => socket.disconnect();
+  }, [checkDeliveryAccess]);
 
-  const confirmMapSelection = () => {
-    setStreetAddress(tempAddress);
-    handleAddPin();
+  const confirmPlace = (chosen) => {
+    // Keep what the customer typed, for example "blue gate, 2nd floor"
+    if (!streetAddress.trim() || streetAddress === place?.name) setStreetAddress(chosen.name);
+    setPlace(chosen);
+    setErrors({});
     setIsMapModalVisible(false);
   };
 
@@ -179,6 +98,7 @@ export default function CheckoutScreen({ route, navigation }) {
         
         const formattedItems = items.map(i => ({
           ...i,
+          id: String(i.id || i._id),
           quantity: Number(i.quantity) || 1,
           price: Number(i.price) || 0
         }));
@@ -192,33 +112,36 @@ export default function CheckoutScreen({ route, navigation }) {
     loadUserDataAndCart();
   }, []);
 
-  const totalAmount = cartItems.length > 0 
-    ? cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0)
-    : initialTotal;
+  const totalAmount = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-  // Increase quantity for a single cart line and persist the updated cart
-  const handleIncreaseQty = (itemId) => {
-    const updated = cartItems.map(item => 
-      item.id === itemId ? { ...item, quantity: item.quantity + 1 } : item
-    );
-    setCartItems(updated);
-    AsyncStorage.setItem('cart', JSON.stringify(updated)).catch(e => 
-      console.error('Failed to persist cart', e)
+  // Changes one food here and in the saved cart. Other saved foods stay as they are.
+  const setQuantity = async (food, quantity) => {
+    const change = (items) => {
+      if (quantity < 1) return items.filter(i => String(i.id) !== food.id);
+      return items.some(i => String(i.id) === food.id)
+        ? items.map(i => (String(i.id) === food.id ? { ...i, quantity } : i))
+        : [...items, { ...food, quantity }];
+    };
+    setCartItems(change);
+    try {
+      const saved = JSON.parse(await AsyncStorage.getItem('cart') || '[]');
+      await AsyncStorage.setItem('cart', JSON.stringify(change(saved)));
+    } catch (e) {
+      console.error('Failed to persist cart', e);
+    }
+  };
+
+  const lineOf = (id) => cartItems.find(i => i.id === String(id));
+
+  const addFood = (dish) => {
+    const line = lineOf(dish._id);
+    setQuantity(
+      line || { id: String(dish._id), name: dish.name, price: Number(dish.price), image: dish.image, options: 'Regular' },
+      (line?.quantity || 0) + 1
     );
   };
 
-  // Decrease quantity for a single cart line; removes the item once it hits 0
-  const handleDecreaseQty = (itemId) => {
-    const updated = cartItems
-      .map(item => 
-        item.id === itemId ? { ...item, quantity: item.quantity - 1 } : item
-      )
-      .filter(item => item.quantity > 0);
-    setCartItems(updated);
-    AsyncStorage.setItem('cart', JSON.stringify(updated)).catch(e => 
-      console.error('Failed to persist cart', e)
-    );
-  };
+  const removeFood = (id) => setQuantity({ id: String(id) }, (lineOf(id)?.quantity || 0) - 1);
 
   useEffect(() => {
     const handleDeepLink = (event) => {
@@ -285,12 +208,12 @@ export default function CheckoutScreen({ route, navigation }) {
     setErrors({}); // Clear previous errors
 
     if (!fullName || fullName.trim() === '') {
-      handleValidationFailed('fullName', 'plese fill the name');
+      handleValidationFailed('fullName', 'Please enter your name');
       return;
     }
 
     if (!phone || phone.trim() === '') {
-      handleValidationFailed('phone', 'plese insert the phone');
+      handleValidationFailed('phone', 'Please enter your phone number');
       return;
     }
 
@@ -301,32 +224,36 @@ export default function CheckoutScreen({ route, navigation }) {
 
     const phoneRegex = /^(09|07)\d{8}$/;
     if (!phoneRegex.test(cleanPhone)) {
-      handleValidationFailed('phone', 'plese insert a valid phone');
+      handleValidationFailed('phone', 'Please enter a valid phone number');
       return;
     }
 
     if (!email || email.trim() === '') {
-      handleValidationFailed('email', 'invalide email');
+      handleValidationFailed('email', 'Please enter your email');
       return;
     }
 
     if (serviceType === 'delivery') {
       if (!streetAddress || streetAddress.trim() === '') {
-        handleValidationFailed('streetAddress', 'plese fill the street address');
+        handleValidationFailed('streetAddress', 'Please enter the street address');
         return;
       }
       if (!city || city.trim() === '') {
-        handleValidationFailed('city', 'plese fill the city');
+        handleValidationFailed('city', 'Please enter the city');
+        return;
+      }
+      if (!place) {
+        handleValidationFailed('place', 'Please choose your place on the map');
         return;
       }
     }
 
     if (serviceType === 'dine-in' && (!tableNumber || tableNumber.trim() === '')) {
-      handleValidationFailed('tableNumber', 'plese fill the table number');
+      handleValidationFailed('tableNumber', 'Please enter the table number');
       return;
     }
     
-    (async () => {
+    askFirst(`Do you want to place this order for Birr ${Number(totalAmount).toFixed(2)}?`, async () => {
       try {
         setIsSubmittingOrder(true); // Prevent duplicate submissions
         const token = await AsyncStorage.getItem('token');
@@ -334,8 +261,7 @@ export default function CheckoutScreen({ route, navigation }) {
         const txRef = paymentReference || `CHAPA-${Date.now()}`;
         setPaymentReference(txRef);
 
-        const currentMapUrl = `https://maps.google.com/?q=${mapRegion.latitude},${mapRegion.longitude}`;
-        const locationDetails = `Delivery Address: ${streetAddress}, ${city} | GPS Coordinates -> Latitude: ${mapRegion.latitude.toFixed(5)}, Longitude: ${mapRegion.longitude.toFixed(5)} | Google Maps Link: ${currentMapUrl}`;
+        const locationDetails = place ? `Delivery Address: ${streetAddress}, ${city} | Google Maps Link: ${mapUrl(place)}` : '';
 
         const payload = {
           customerName: fullName.trim(),
@@ -345,8 +271,8 @@ export default function CheckoutScreen({ route, navigation }) {
           deliveryAddress: serviceType === 'delivery' ? {
             street: streetAddress.trim(),
             city: city.trim(),
-            latitude: mapRegion.latitude,
-            longitude: mapRegion.longitude,
+            latitude: place.latitude,
+            longitude: place.longitude,
           } : undefined,
           orderItems,
           totalAmount,
@@ -367,6 +293,7 @@ export default function CheckoutScreen({ route, navigation }) {
           const prices = Object.fromEntries(data.items.map(i => [String(i.menuItem), i.unitPrice]));
           setCartItems(current => current.map(i => ({ ...i, price: prices[String(i.id)] ?? i.price })));
         }
+        if (data.code === 'DELIVERY_NOT_APPROVED') setDeliveryApproved(false);
         if (!res.ok) throw new Error(data.message || 'Failed to place order');
 
         // Take the ordered dishes out of the saved cart
@@ -414,7 +341,7 @@ export default function CheckoutScreen({ route, navigation }) {
       } finally {
         setIsSubmittingOrder(false); // Re-enable order button
       }
-    })();
+    });
   };
 
   if (isOrderComplete) {
@@ -488,7 +415,7 @@ export default function CheckoutScreen({ route, navigation }) {
             </TouchableOpacity>
 
             <TouchableOpacity 
-              onPress={() => setServiceType('delivery')}
+              onPress={() => { setServiceType('delivery'); checkDeliveryAccess(); }}
               className={`flex-1 flex-row items-center justify-center p-3.5 rounded-2xl border ${serviceType === 'delivery' ? 'bg-[#FEF7F3] border-[#B8520B]' : 'bg-white border-[#EAE3DE]'}`}
             >
               <Ionicons name="car-outline" size={18} color={serviceType === 'delivery' ? '#B8520B' : '#757575'} />
@@ -496,6 +423,21 @@ export default function CheckoutScreen({ route, navigation }) {
             </TouchableOpacity>
           </View>
 
+          {deliveryBlocked && deliveryApproved === null ? (
+            <View className="py-12 items-center"><ActivityIndicator size="large" color="#B8520B" /></View>
+          ) : deliveryBlocked ? (
+            <View className="bg-white rounded-3xl border border-[#EAE3DE] p-6 mb-6 items-center shadow-xs">
+              <View className="w-16 h-16 rounded-full items-center justify-center mb-4 border bg-[#FEF7F3] border-[#E8CDBB]">
+                <Ionicons name="lock-closed-outline" size={28} color="#B8520B" />
+              </View>
+              <Text className="text-base font-black text-[#1F130D] text-center mb-1.5">Sorry, you can't access delivery</Text>
+              <Text className="text-sm text-gray-600 text-center mb-5">The admin has not approved your account for delivery yet. You can still order dine-in.</Text>
+              <TouchableOpacity onPress={() => setServiceType('dine-in')} className="w-full bg-[#B8520B] py-3.5 rounded-xl items-center active:opacity-95">
+                <Text className="text-sm font-black text-white">Order Dine-in</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+          <>
           {/* Customer Form Inputs */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">
             {serviceType === 'delivery' ? 'Delivery Details & Location Pin' : 'Reservation & Guest Details'}
@@ -533,7 +475,7 @@ export default function CheckoutScreen({ route, navigation }) {
                   className={`bg-[#F8F9FC] border p-3 rounded-xl text-xs text-[#1F130D] ${errors.streetAddress ? 'border-red-500' : 'border-[#EAE3DE]'}`} 
                   value={streetAddress} 
                   onChangeText={(text) => { setStreetAddress(text); if(errors.streetAddress) setErrors({...errors, streetAddress: null}); }} 
-                  placeholder="e.g., ASTU stadium"
+                  placeholder="e.g., near Piazza"
                 />
                 {errors.streetAddress ? <Text className="text-[10px] text-red-500 font-bold mt-1 mb-2">{errors.streetAddress}</Text> : <View className="mb-3" />}
 
@@ -560,46 +502,28 @@ export default function CheckoutScreen({ route, navigation }) {
                   </View>
                 </View>
 
-                {/* Trigger Button to Open Embedded Map Modal */}
+                {/* Opens the map */}
                 <TouchableOpacity
-                  onPress={() => {
-                    setTempAddress(streetAddress);
-                    setIsMapModalVisible(true);
-                  }}
-                  className="bg-[#FEF7F3] border border-[#B8520B]/40 py-3.5 px-4 rounded-xl flex-row items-center justify-between mb-3 shadow-xs active:opacity-90"
+                  onPress={() => setIsMapModalVisible(true)}
+                  className={`bg-[#FEF7F3] border py-3.5 px-4 rounded-xl flex-row items-center justify-between active:opacity-90 ${errors.place ? 'border-red-500' : 'border-[#B8520B]/40'}`}
                 >
                   <View className="flex-row items-center flex-1 pr-2">
                     <View className="w-8 h-8 bg-[#B8520B]/10 rounded-xl items-center justify-center mr-3">
-                      <Ionicons name="map" size={16} color="#B8520B" />
+                      <Ionicons name={place ? 'location' : 'map'} size={16} color="#B8520B" />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-xs font-bold text-[#1F130D]" numberOfLines={1}>
-                        {streetAddress || 'Pin Location on Map'}
-                      </Text>
-                      <Text className="text-[9px] text-[#B8520B] font-semibold">Click to paste Google Maps share link</Text>
+                      <Text className="text-xs font-bold text-[#1F130D]" numberOfLines={1}>{place ? place.name : 'Choose your place on the map'}</Text>
+                      <Text className="text-[10px] text-[#B8520B] font-semibold">{place ? 'Tap to change' : 'So the driver can find you'}</Text>
                     </View>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color="#B8520B" />
                 </TouchableOpacity>
-
-                {/* Detailed Location & Map Link Display Card */}
-                <View className="p-3 bg-[#F8F9FC] rounded-xl border border-[#EAE3DE]">
-                  <View className="flex-row items-center justify-between mb-1">
-                    <Text className="text-[10px] text-gray-700 font-bold">📍 Pinned Location Details</Text>
-                    <TouchableOpacity 
-                      onPress={() => Linking.openURL(`https://maps.google.com/?q=${mapRegion.latitude},${mapRegion.longitude}`)}
-                    >
-                      <Text className="text-[10px] text-[#B8520B] font-bold underline">Open Map Link ↗</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text className="text-[10px] text-[#1F130D] font-semibold mb-0.5">{streetAddress} ({city})</Text>
-                  <Text className="text-[9px] text-gray-500 font-mono">
-                    Lat: {mapRegion.latitude.toFixed(5)}, Lng: {mapRegion.longitude.toFixed(5)}
-                  </Text>
-                  <Text className="text-[9px] text-gray-400 mt-1" numberOfLines={1}>
-                    URL: https://maps.google.com/?q={mapRegion.latitude.toFixed(5)},{mapRegion.longitude.toFixed(5)}
-                  </Text>
-                </View>
+                {errors.place ? <Text className="text-[10px] text-red-500 font-bold mt-1">{errors.place}</Text> : null}
+                {place && (
+                  <TouchableOpacity onPress={() => Linking.openURL(mapUrl(place))} className="mt-2 self-end">
+                    <Text className="text-[11px] text-[#B8520B] font-bold underline">Open Map Link ↗</Text>
+                  </TouchableOpacity>
+                )}
               </>
             ) : (
               <>
@@ -630,45 +554,13 @@ export default function CheckoutScreen({ route, navigation }) {
           {/* Order Amount Summary — one line per cart item with quantity controls */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Order Amount Summary</Text>
           <View className="bg-white rounded-2xl border border-[#EAE3DE] p-4 mb-5 shadow-xs">
-            {cartItems.length > 0 ? (
-              cartItems.map((item, index) => (
-                <View 
-                  key={item.id || index} 
-                  className={`flex-row justify-between items-center py-2.5 ${index !== cartItems.length - 1 ? 'border-b border-[#F8F9FC]' : ''}`}
-                >
-                  <View className="flex-1 pr-2">
-                    <Text className="text-xs font-bold text-[#1F130D]" numberOfLines={1}>{item.name}</Text>
-                    <Text className="text-[10px] text-gray-400 mt-0.5">Birr {item.price.toFixed(2)} each</Text>
-                  </View>
-
-                  {/* Quantity Stepper */}
-                  <View className="flex-row items-center bg-[#F8F9FC] border border-[#EAE3DE] rounded-xl mr-3">
-                    <TouchableOpacity 
-                      onPress={() => handleDecreaseQty(item.id)}
-                      className="w-7 h-7 items-center justify-center"
-                    >
-                      <Ionicons name="remove" size={14} color="#B8520B" />
-                    </TouchableOpacity>
-                    <Text className="text-xs font-bold text-[#1F130D] w-6 text-center">{item.quantity}</Text>
-                    <TouchableOpacity 
-                      onPress={() => handleIncreaseQty(item.id)}
-                      className="w-7 h-7 items-center justify-center"
-                    >
-                      <Ionicons name="add" size={14} color="#B8520B" />
-                    </TouchableOpacity>
-                  </View>
-
-                  <Text className="text-xs font-black text-[#B8520B] w-16 text-right">
-                    Birr {(item.price * item.quantity).toFixed(2)}
-                  </Text>
-                </View>
-              ))
-            ) : (
-              <View className="flex-row justify-between items-center py-1">
-                <Text className="text-xs font-bold text-[#1F130D]">Order Amount</Text>
-                <Text className="text-xs font-bold text-[#B8520B]">Birr {totalAmount.toFixed(2)}</Text>
-              </View>
-            )}
+            <OrderFoods
+              cart={cartItems}
+              menuItems={menuItems}
+              currency="Birr"
+              onAdd={addFood}
+              onRemove={removeFood}
+            />
 
             <View className="flex-row justify-between items-center pt-3 mt-2">
               <Text className="text-xs text-gray-500">Service / Delivery Fee</Text>
@@ -720,8 +612,8 @@ export default function CheckoutScreen({ route, navigation }) {
           {/* Place Order Button */}
           <TouchableOpacity
             onPress={handlePlaceOrder}
-            disabled={isSubmittingOrder}
-            className={`w-full bg-[#B8520B] py-4 rounded-2xl items-center shadow-lg flex-row justify-center space-x-2 ${isSubmittingOrder ? 'opacity-50' : 'active:opacity-95'} mb-6`}
+            disabled={isSubmittingOrder || cartItems.length === 0}
+            className={`w-full bg-[#B8520B] py-4 rounded-2xl items-center shadow-lg flex-row justify-center space-x-2 ${isSubmittingOrder || cartItems.length === 0 ? 'opacity-50' : 'active:opacity-95'} mb-6`}
           >
             {isSubmittingOrder ? (
               <>
@@ -739,58 +631,17 @@ export default function CheckoutScreen({ route, navigation }) {
               </>
             )}
           </TouchableOpacity>
+          </>
+          )}
 
         </ScrollView>
 
-        {/* Map Modal */}
-        <Modal
+        <LocationPicker
           visible={isMapModalVisible}
-          animationType="slide"
-          transparent={true}
-          onRequestClose={() => setIsMapModalVisible(false)}
-        >
-          <View className="flex-1 justify-end bg-black/50">
-            <View className="bg-white rounded-t-3xl p-5 max-h-[85%]">
-              <View className="flex-row justify-between items-center mb-4">
-                <Text className="text-sm font-black text-[#1F130D]">Select Delivery Location</Text>
-                <TouchableOpacity onPress={() => setIsMapModalVisible(false)}>
-                  <Ionicons name="close" size={20} color="#757575" />
-                </TouchableOpacity>
-              </View>
-
-              <Text className="text-[10px] text-gray-500 mb-1 font-bold">Paste Google Maps Link / Share URL</Text>
-              <TextInput
-                className="bg-[#F8F9FC] border border-[#EAE3DE] p-3 rounded-xl text-xs text-[#1F130D] mb-3"
-                placeholder="Paste full map link here..."
-                value={mapLinkInput}
-                onChangeText={handleParseGoogleMapsLink}
-                autoCapitalize="none"
-              />
-
-              <View className="h-60 rounded-2xl overflow-hidden mb-4 border border-[#EAE3DE]">
-                <CustomMap
-                  region={mapRegion}
-                  onRegionChangeComplete={(reg) => setMapRegion(reg)}
-                />
-              </View>
-
-              <Text className="text-[10px] text-gray-500 mb-1 font-bold">Selected Location Name</Text>
-              <TextInput
-                className="bg-[#F8F9FC] border border-[#EAE3DE] p-3 rounded-xl text-xs text-[#1F130D] mb-4 font-bold"
-                value={tempAddress}
-                onChangeText={setTempAddress}
-                placeholder="Location name or landmark"
-              />
-
-              <TouchableOpacity
-                onPress={confirmMapSelection}
-                className="bg-[#B8520B] py-3.5 rounded-xl items-center shadow-md active:opacity-95 mb-2"
-              >
-                <Text className="text-white font-bold text-xs uppercase tracking-wider">Confirm Location</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+          value={place}
+          onClose={() => setIsMapModalVisible(false)}
+          onConfirm={confirmPlace}
+        />
 
       </View>
     </View>

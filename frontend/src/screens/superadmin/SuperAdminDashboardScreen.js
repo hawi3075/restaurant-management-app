@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, Alert }
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { authHeaders } from '../../api/auth';
+import { askFirst } from '../../utils/dialog';
 
 export default function SuperAdminDashboardScreen() {
   const [admins, setAdmins] = useState([]);
@@ -55,21 +56,18 @@ export default function SuperAdminDashboardScreen() {
     }
   };
 
-  const deleteAdmin = async (admin) => {
-    Alert.alert('Remove admin?', `Remove ${admin.name}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: async () => {
-        await fetch(`${BACKEND_URL}/api/staff/${admin._id}`, { method: 'DELETE', headers: await authHeaders() });
-        await loadAdmins();
-      } }
-    ]);
+  const deleteAdmin = (admin) => {
+    askFirst(`Do you want to remove ${admin.name}?`, async () => {
+      await fetch(`${BACKEND_URL}/api/staff/${admin._id}`, { method: 'DELETE', headers: await authHeaders() });
+      await loadAdmins();
+    }, { danger: true });
   };
 
   return (
     <View className="flex-1 bg-[#F8F9FC]">
       <StatusBar barStyle="dark-content" />
       <View className="px-5 pt-12 pb-4 bg-white border-b border-[#EAE3DE]">
-        <Text className="text-xs font-bold text-[#B8520B] uppercase">Mead Control</Text>
+        <Text className="text-xs font-bold text-[#B8520B] uppercase">Lehem Control</Text>
         <Text className="text-2xl font-black text-[#1F130D]">Super Admin</Text>
       </View>
       <ScrollView className="flex-1 px-5 pt-5">
@@ -95,7 +93,7 @@ export default function SuperAdminDashboardScreen() {
               )}
             </View>
             {admin.role !== 'superadmin' && (
-              <TouchableOpacity onPress={() => updateAdmin(admin, { active: !admin.active })} className={`mt-3 py-2.5 rounded-xl items-center ${admin.active ? 'bg-orange-50' : 'bg-green-50'}`}>
+              <TouchableOpacity onPress={() => askFirst(`Do you want to ${admin.active ? 'deactivate' : 'activate'} ${admin.name}?`, () => updateAdmin(admin, { active: !admin.active }), { danger: admin.active })} className={`mt-3 py-2.5 rounded-xl items-center ${admin.active ? 'bg-orange-50' : 'bg-green-50'}`}>
                 <Text className="text-sm font-black">{admin.active ? 'Deactivate' : 'Activate'}</Text>
               </TouchableOpacity>
             )}

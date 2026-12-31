@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert, Modal } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert, Modal } from 'react-native';
+import { Text } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
@@ -304,12 +305,7 @@ export default function MenuScreen({ navigation }) {
               <Ionicons name="receipt-outline" size={18} color="#757575" />
               <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Orders</Text>
             </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={() => navigation.navigate('Login')} className="items-center">
-              <Ionicons name="log-in-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
-            </TouchableOpacity>
-          )}
+          ) : null}
           <TouchableOpacity className="items-center">
             <Ionicons name="restaurant" size={18} color="#B8520B" />
             <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Menu</Text>
@@ -324,9 +320,9 @@ export default function MenuScreen({ navigation }) {
               <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Profile</Text>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity onPress={() => navigation.navigate('Signup')} className="items-center">
-              <Ionicons name="person-add-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign Up</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Login')} className="items-center">
+              <Ionicons name="log-in-outline" size={18} color="#757575" />
+              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
             </TouchableOpacity>
           )}
         </View>
