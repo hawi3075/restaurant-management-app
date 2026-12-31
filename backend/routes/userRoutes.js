@@ -23,6 +23,11 @@ router.put('/:id', async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     if (updates.role) user.role = updates.role;
     if (typeof updates.active === 'boolean') user.active = updates.active;
+    if (typeof updates.name === 'string') user.name = updates.name;
+    if (typeof updates.email === 'string') user.email = updates.email;
+    if (typeof updates.phone === 'string') user.phone = updates.phone;
+    if (typeof updates.profileImage === 'string') user.profileImage = updates.profileImage;
+    if (typeof updates.shift === 'string') user.shift = updates.shift;
     await user.save();
     const out = user.toObject();
     delete out.password;

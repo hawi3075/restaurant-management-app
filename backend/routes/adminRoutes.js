@@ -8,12 +8,23 @@ const MenuItem = require('../models/MenuItem');
 
 router.get('/metrics', async (req, res) => {
   try {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
     const revenueAgg = await Order.aggregate([
 
-      { $match: { $or: [{ paymentStatus: 'Paid' }, { status: { $in: ['Preparing', 'Ready', 'Delivered', 'Completed'] } }] } },
+      { $match: { $or: [{ paymentStatus: { $in: ['Paid', 'Approved'] } }, { status: { $in: ['Preparing', 'Ready', 'Delivered', 'Completed'] } }] } },
       { $group: { _id: null, total: { $sum: '$totalAmount' } } }
     ]);
     const revenue = (revenueAgg[0] && revenueAgg[0].total) || 0;
+
+    const todayCashierAgg = await Order.aggregate([
+      { $match: { paymentStatus: 'Approved', paymentApprovedAt: { $gte: todayStart } } },
+      { $group: { _id: null, total: { $sum: '$totalAmount' }, count: { $sum: 1 } } }
+    ]);
+
+    const cashierRevenue = todayCashierAgg[0]?.total || 0;
+    const cashierReceiptCount = todayCashierAgg[0]?.count || 0;
 
     const activeOrders = await Order.countDocuments({ status: { $in: ['Pending', 'Confirmed', 'Preparing', 'Ready'] } });
 
@@ -21,7 +32,7 @@ router.get('/metrics', async (req, res) => {
     const inventoryItems = await Inventory.countDocuments();
     const menuCount = await MenuItem.countDocuments();
 
-    return res.json({ revenue, activeOrders, totalStaff, inventoryItems, menuCount });
+    return res.json({ revenue, cashierRevenue, cashierReceiptCount, activeOrders, totalStaff, inventoryItems, menuCount });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

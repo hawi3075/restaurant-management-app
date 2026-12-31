@@ -42,7 +42,17 @@ export default function OrderHistoryScreen({ route, navigation }) {
     try {
       setIsLoading(true);
       const token = await AsyncStorage.getItem('token');
-      const userEmail = await AsyncStorage.getItem('userEmail'); // fallback lookup helper
+      const storedUser = await AsyncStorage.getItem('user');
+      let userEmail = null;
+      
+      if (storedUser) {
+        try {
+          const parsedUser = JSON.parse(storedUser);
+          userEmail = parsedUser?.email;
+        } catch (e) {
+          console.error('Failed to parse stored user', e);
+        }
+      }
 
       const response = await fetch(`${BACKEND_URL}/api/orders/user`, {
         method: 'GET',

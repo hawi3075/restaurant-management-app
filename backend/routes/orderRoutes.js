@@ -16,7 +16,12 @@ router.get('/user', async (req, res) => {
       query = { 'customer.email': req.query.email };
     }
 
-    const orders = await Order.find(query.customer || query['customer.email'] ? query : {}).sort({ createdAt: -1 });
+    // CRITICAL FIX: If no user identifier found, return empty array instead of all orders
+    if (!query.customer && !query['customer.email']) {
+      return res.status(200).json({ success: true, orders: [] });
+    }
+
+    const orders = await Order.find(query).sort({ createdAt: -1 });
 
     const formattedOrders = orders.map(order => ({
       _id: order._id,
@@ -98,6 +103,41 @@ router.get('/cashier/pending', async (req, res) => {
     return res.status(200).json({ success: true, orders });
   } catch (err) {
     return res.status(500).json({ message: 'Server error while fetching pending payments.' });
+  }
+});
+
+// --- CASHIER RECEIPT LEDGER ---
+router.get('/cashier/ledger', async (req, res) => {
+  try {
+    const approved = await Order.find({ paymentStatus: 'Approved' })
+      .populate('paymentApprovedBy', 'name email role')
+      .populate('paymentCollectedFrom', 'name email role')
+      .populate('waiter', 'name email role')
+      .sort({ paymentApprovedAt: -1 });
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const todayReceipts = approved.filter(order => order.paymentApprovedAt && new Date(order.paymentApprovedAt) >= todayStart);
+
+    return res.status(200).json({
+      success: true,
+      todayTotal: todayReceipts.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0),
+      todayCount: todayReceipts.length,
+      receipts: approved.map(order => ({
+        orderId: order._id,
+        amount: Number(order.cashierReceipt?.amount || order.totalAmount || 0),
+        cashierId: order.paymentApprovedBy?._id || order.cashierReceipt?.cashierId || null,
+        cashierName: order.paymentApprovedBy?.name || order.cashierReceipt?.cashierName || 'Cashier',
+        waiterId: order.paymentCollectedFrom?._id || order.waiter?._id || order.cashierReceipt?.waiterId || null,
+        waiterName: order.paymentCollectedFrom?.name || order.waiter?.name || order.cashierReceipt?.waiterName || 'Waiter',
+        acceptedAt: order.paymentApprovedAt || order.cashierReceipt?.acceptedAt || order.updatedAt,
+        paymentMethod: order.paymentMethod,
+        status: order.status
+      }))
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error while fetching cashier ledger.' });
   }
 });
 
@@ -191,15 +231,31 @@ router.put('/:id/assign-driver', async (req, res) => {
 // --- WAITER/CASHIER PAYMENT COLLECTION AND APPROVAL ---
 router.put('/:id/payment-approval', async (req, res) => {
   try {
-    const { approved, collectorId, approverId, paymentReference } = req.body;
+    const { approved, collectorId, approverId, waiterId, waiterName, cashierName, paymentReference } = req.body;
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found.' });
 
     order.paymentStatus = approved ? 'Approved' : 'Rejected';
     order.paymentReference = paymentReference || order.paymentReference || '';
+    const acceptedAt = approved ? new Date() : null;
     order.paymentCollectedBy = collectorId || null;
+    order.paymentCollectedFrom = waiterId || order.waiter || null;
     order.paymentApprovedBy = approverId || collectorId || null;
-    order.paymentApprovedAt = approved ? new Date() : null;
+    order.paymentApprovedAt = acceptedAt;
+    order.paymentReceivedAt = acceptedAt;
+
+    if (approved) {
+      order.cashierReceipt = {
+        amount: Number(order.totalAmount || 0),
+        cashierId: approverId || collectorId || null,
+        cashierName: cashierName || 'Cashier',
+        waiterId: waiterId || order.waiter || null,
+        waiterName: waiterName || 'Waiter',
+        acceptedAt,
+        paymentMethod: order.paymentMethod,
+        orderId: String(order._id)
+      };
+    }
 
     if (approved) {
       order.status = 'Confirmed';

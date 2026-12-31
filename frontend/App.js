@@ -1,9 +1,10 @@
 import './src/global.css';
 import React, { useContext, useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator, Platform, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
 
 // Auth
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -87,9 +88,6 @@ const linking = {
       // Driver
       DriverDashboard: 'driver',
 
-      // Cashier
-      CashierDashboard: 'cashier',
-
       // Super Admin
       SuperAdminDashboard: 'superadmin',
     },
@@ -97,7 +95,7 @@ const linking = {
 };
 
 function AppNavigator() {
-  const { user, loading } = useContext(AuthContext);
+  const { user, loading, logout } = useContext(AuthContext);
 
   // TEMPORARY DEBUG LOG — always fires (not gated by __DEV__, which is
   // stripped out of production builds and would otherwise hide this from
@@ -133,8 +131,26 @@ function AppNavigator() {
     .toLowerCase()
     .trim();
 
-  // MANAGER / ADMIN
+  // MANAGER / ADMIN - Website only
   if (role === 'manager' || role === 'admin') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8F9FC', padding: 24 }}>
+        <View style={{ width: 64, height: 64, backgroundColor: '#FEF7F3', borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 20, borderWidth: 2, borderColor: '#B8520B' }}>
+          <Ionicons name="briefcase" size={32} color="#B8520B" />
+        </View>
+        <Text style={{ fontSize: 20, fontWeight: '900', color: '#1F130D', marginBottom: 8 }}>Admin access is website-only</Text>
+        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 18 }}>Open the Mead Administration website in your browser.</Text>
+        {Platform.OS === 'web' && <Text style={{ fontSize: 12, color: '#B8520B', marginBottom: 32 }}>http://localhost:5173</Text>}
+        <TouchableOpacity 
+          onPress={logout}
+          style={{ backgroundColor: '#B8520B', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 }}
+        >
+          <Ionicons name="log-out-outline" size={20} color="white" style={{ marginRight: 8 }} />
+          <Text style={{ color: 'white', fontSize: 14, fontWeight: 'bold' }}>Log Out</Text>
+        </TouchableOpacity>
+      </View>
+    );
+    /*
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="ManagerDashboard">
         <Stack.Screen name="ManagerDashboard" component={ManagerDashboardScreen} />
@@ -148,10 +164,24 @@ function AppNavigator() {
         <Stack.Screen name="ReviewManagementScreen" component={ReviewManagementScreen} />
       </Stack.Navigator>
     );
+    */
   }
 
-  // CASHIER
+  // CASHIER - Native mobile app only
   if (role === 'cashier') {
+    if (Platform.OS === 'web') {
+      return (
+        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="CustomerLanding">
+          <Stack.Screen name="CustomerLanding" component={CustomerLandingScreen} />
+          <Stack.Screen name="MenuScreen" component={MenuScreen} />
+          <Stack.Screen name="FoodDetailScreen" component={FoodDetailScreen} />
+          <Stack.Screen name="CartScreen" component={CartScreen} />
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Signup" component={SignupScreen} />
+        </Stack.Navigator>
+      );
+    }
+
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="CashierDashboard">
         <Stack.Screen name="CashierDashboard" component={CashierDashboardScreen} />
@@ -159,13 +189,31 @@ function AppNavigator() {
     );
   }
 
-  // SUPER ADMIN
+  // SUPER ADMIN - Website only
   if (role === 'superadmin') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8F9FC', padding: 24 }}>
+        <View style={{ width: 64, height: 64, backgroundColor: '#FEF7F3', borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 20, borderWidth: 2, borderColor: '#B8520B' }}>
+          <Ionicons name="shield-checkmark" size={32} color="#B8520B" />
+        </View>
+        <Text style={{ fontSize: 20, fontWeight: '900', color: '#1F130D', marginBottom: 8 }}>Super Admin access is website-only</Text>
+        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 32 }}>Open http://localhost:5173 in your browser.</Text>
+        <TouchableOpacity 
+          onPress={logout}
+          style={{ backgroundColor: '#B8520B', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 }}
+        >
+          <Ionicons name="log-out-outline" size={20} color="white" style={{ marginRight: 8 }} />
+          <Text style={{ color: 'white', fontSize: 14, fontWeight: 'bold' }}>Log Out</Text>
+        </TouchableOpacity>
+      </View>
+    );
+    /*
     return (
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="SuperAdminDashboard">
         <Stack.Screen name="SuperAdminDashboard" component={SuperAdminDashboardScreen} />
       </Stack.Navigator>
     );
+    */
   }
 
   // KITCHEN

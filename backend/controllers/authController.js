@@ -35,6 +35,7 @@ const loginUser = async (req, res) => {
       kitchen: 'KitchenDashboard',
       waiter: 'WaiterDashboard',
       driver: 'DriverDashboard',
+      cashier: 'CashierDashboard',
       customer: 'CustomerLanding'
     };
 
@@ -144,6 +145,7 @@ const googleAuth = async (req, res) => {
       kitchen: 'KitchenDashboard',
       waiter: 'WaiterDashboard',
       driver: 'DriverDashboard',
+      cashier: 'CashierDashboard',
       customer: 'CustomerLanding'
     };
 

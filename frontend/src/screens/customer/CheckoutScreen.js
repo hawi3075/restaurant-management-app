@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Alert, Linking, Modal } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Alert, Linking, Modal, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CustomMap from '../../components/CustomMap';
@@ -10,7 +10,7 @@ export default function CheckoutScreen({ route, navigation }) {
   const isLoggedIn = route?.params?.isLoggedIn ?? true;
   const scrollViewRef = useRef(null);
 
-  const [serviceType, setServiceType] = useState(route?.params?.selectedTableId ? 'dine-in' : 'delivery'); // 'delivery' or 'dine-in'
+  const [serviceType, setServiceType] = useState('dine-in'); // Default to dine-in first
 
   // Customer Form State
   const [fullName, setFullName] = useState('Hawi Girma');
@@ -22,6 +22,7 @@ export default function CheckoutScreen({ route, navigation }) {
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [isActivatingTelebirr, setIsActivatingTelebirr] = useState(false);
   const [paymentReference, setPaymentReference] = useState(`CHAPA-${Date.now()}`);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [isOrderComplete, setIsOrderComplete] = useState(false);
   const [cartItems, setCartItems] = useState([]);
 
@@ -276,6 +277,11 @@ export default function CheckoutScreen({ route, navigation }) {
   };
 
   const handlePlaceOrder = () => {
+    // Prevent duplicate order submissions
+    if (isSubmittingOrder) {
+      return;
+    }
+
     setErrors({}); // Clear previous errors
 
     if (!fullName || fullName.trim() === '') {
@@ -322,6 +328,7 @@ export default function CheckoutScreen({ route, navigation }) {
     
     (async () => {
       try {
+        setIsSubmittingOrder(true); // Prevent duplicate submissions
         const token = await AsyncStorage.getItem('token');
         const orderItems = cartItems.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.price, menuItem: i.id }));
         const txRef = paymentReference || `CHAPA-${Date.now()}`;
@@ -391,6 +398,8 @@ export default function CheckoutScreen({ route, navigation }) {
       } catch (err) {
         console.error('Place Order Error:', err);
         Alert.alert('Order Failed', err.message || 'Unable to place order');
+      } finally {
+        setIsSubmittingOrder(false); // Re-enable order button
       }
     })();
   };
@@ -400,17 +409,28 @@ export default function CheckoutScreen({ route, navigation }) {
       <View className="flex-1 bg-[#F8F9FC] items-center justify-center p-5">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
         <View className="bg-white w-full max-w-[380px] p-6 rounded-3xl items-center shadow-xl border border-[#EAE3DE]">
-          <View className="w-16 h-16 bg-green-50 rounded-2xl items-center justify-center mb-4 border border-green-200">
-            <Ionicons name="checkmark-circle" size={32} color="#22C55E" />
+          <View className="w-16 h-16 bg-orange-50 rounded-2xl items-center justify-center mb-4 border border-[#B8520B]">
+            <Ionicons name="time-outline" size={32} color="#B8520B" />
           </View>
-          <Text className="text-lg font-black text-[#1F130D] mb-1 text-center">Order Placed Successfully!</Text>
-          <Text className="text-sm text-gray-600 text-center mb-6">Your order is waiting for manual payment approval. It will move to the kitchen after approval.</Text>
+          <Text className="text-lg font-black text-[#1F130D] mb-1 text-center">Order Submitted!</Text>
+          <Text className="text-sm text-gray-600 text-center mb-2">
+            Your order has been placed and is now waiting for waiter/cashier approval.
+          </Text>
+          <View className="bg-[#FEF7F3] border border-[#B8520B]/30 p-3 rounded-xl mb-6 w-full">
+            <View className="flex-row items-center mb-2">
+              <Ionicons name="hourglass-outline" size={16} color="#B8520B" />
+              <Text className="text-xs font-bold text-[#B8520B] ml-2">Waiting for Payment Approval</Text>
+            </View>
+            <Text className="text-[11px] text-gray-600">
+              A waiter or cashier will verify your payment. Once approved, your order will go to the kitchen and you'll see "Order Successful" status.
+            </Text>
+          </View>
           
           <TouchableOpacity
             onPress={() => navigation.navigate('OrderHistoryScreen', { isLoggedIn })}
             className="w-full bg-[#B8520B] py-3.5 rounded-xl items-center shadow-md active:opacity-95 mb-3"
           >
-            <Text className="text-white font-bold text-xs uppercase tracking-wider">View Orders</Text>
+            <Text className="text-white font-bold text-xs uppercase tracking-wider">View Order Status</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -445,19 +465,19 @@ export default function CheckoutScreen({ route, navigation }) {
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Service Type</Text>
           <View className="flex-row space-x-3 mb-5">
             <TouchableOpacity 
-              onPress={() => setServiceType('delivery')}
-              className={`flex-1 flex-row items-center justify-center p-3.5 rounded-2xl border ${serviceType === 'delivery' ? 'bg-[#FEF7F3] border-[#B8520B]' : 'bg-white border-[#EAE3DE]'}`}
-            >
-              <Ionicons name="car-outline" size={18} color={serviceType === 'delivery' ? '#B8520B' : '#757575'} />
-              <Text className={`text-xs font-bold ml-2 ${serviceType === 'delivery' ? 'text-[#B8520B]' : 'text-gray-500'}`}>Delivery</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
               onPress={() => setServiceType('dine-in')}
               className={`flex-1 flex-row items-center justify-center p-3.5 rounded-2xl border ${serviceType === 'dine-in' ? 'bg-[#FEF7F3] border-[#B8520B]' : 'bg-white border-[#EAE3DE]'}`}
             >
               <Ionicons name="restaurant-outline" size={18} color={serviceType === 'dine-in' ? '#B8520B' : '#757575'} />
               <Text className={`text-xs font-bold ml-2 ${serviceType === 'dine-in' ? 'text-[#B8520B]' : 'text-gray-500'}`}>Dine-in</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              onPress={() => setServiceType('delivery')}
+              className={`flex-1 flex-row items-center justify-center p-3.5 rounded-2xl border ${serviceType === 'delivery' ? 'bg-[#FEF7F3] border-[#B8520B]' : 'bg-white border-[#EAE3DE]'}`}
+            >
+              <Ionicons name="car-outline" size={18} color={serviceType === 'delivery' ? '#B8520B' : '#757575'} />
+              <Text className={`text-xs font-bold ml-2 ${serviceType === 'delivery' ? 'text-[#B8520B]' : 'text-gray-500'}`}>Delivery</Text>
             </TouchableOpacity>
           </View>
 
@@ -685,12 +705,24 @@ export default function CheckoutScreen({ route, navigation }) {
           {/* Place Order Button */}
           <TouchableOpacity
             onPress={handlePlaceOrder}
-            className="w-full bg-[#B8520B] py-4 rounded-2xl items-center shadow-lg active:opacity-95 mb-6 flex-row justify-center space-x-2"
+            disabled={isSubmittingOrder}
+            className={`w-full bg-[#B8520B] py-4 rounded-2xl items-center shadow-lg flex-row justify-center space-x-2 ${isSubmittingOrder ? 'opacity-50' : 'active:opacity-95'} mb-6`}
           >
-            <Ionicons name="bag-check-outline" size={18} color="#FFFFFF" />
-            <Text className="text-white font-black text-sm uppercase tracking-wider">
-              Place Order for Approval
-            </Text>
+            {isSubmittingOrder ? (
+              <>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text className="text-white font-black text-sm uppercase tracking-wider ml-2">
+                  Submitting Order...
+                </Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="bag-check-outline" size={18} color="#FFFFFF" />
+                <Text className="text-white font-black text-sm uppercase tracking-wider">
+                  Place Order for Approval
+                </Text>
+              </>
+            )}
           </TouchableOpacity>
 
         </ScrollView>

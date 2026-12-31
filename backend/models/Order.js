@@ -37,8 +37,20 @@ const orderSchema = new mongoose.Schema({
   },
   paymentReference: { type: String },
   paymentCollectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  paymentCollectedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentApprovedAt: { type: Date, default: null },
+  paymentReceivedAt: { type: Date, default: null },
+  cashierReceipt: {
+    amount: { type: Number, default: 0 },
+    cashierId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    cashierName: { type: String, default: '' },
+    waiterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    waiterName: { type: String, default: '' },
+    acceptedAt: { type: Date, default: null },
+    paymentMethod: { type: String, default: '' },
+    orderId: { type: String, default: '' }
+  },
   status: { 
     type: String, 
     enum: ['Pending', 'AwaitingPaymentApproval', 'Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Served', 'Cancelled'], 

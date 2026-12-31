@@ -77,6 +77,7 @@ export default function LoginScreen() {
           KitchenDashboard: 'kitchen',
           WaiterDashboard: 'waiter',
           DriverDashboard: 'driver',
+          CashierDashboard: 'cashier',
           CustomerLanding: 'customer'
         };
         const inferredRole = (data.user && data.user.role) ? data.user.role : (routeToRole[data.navigateTo] || 'customer');
@@ -121,6 +122,7 @@ export default function LoginScreen() {
           KitchenDashboard: 'kitchen',
           WaiterDashboard: 'waiter',
           DriverDashboard: 'driver',
+          CashierDashboard: 'cashier',
           CustomerLanding: 'customer'
         };
         const inferredRole = (data.user && data.user.role) ? data.user.role : (routeToRole[data.navigateTo] || 'customer');
