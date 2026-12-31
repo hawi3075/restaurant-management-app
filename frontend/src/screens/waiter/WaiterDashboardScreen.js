@@ -814,6 +814,7 @@ export default function WaiterDashboardScreen({ navigation }) {
         </View>
       </Modal>
 
+
       </View>
     </View>
   );
