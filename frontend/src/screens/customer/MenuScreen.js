@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
@@ -10,6 +10,7 @@ export default function MenuScreen({ navigation }) {
   const [selectedStyle, setSelectedStyle] = useState('Modern');
   const [menuItems, setMenuItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showSignInModal, setShowSignInModal] = useState(false);
 
   const categories = ['Breakfast', 'Lunch', 'Dinner', 'Drinks', 'Desserts','fast food'];
 
@@ -110,14 +111,7 @@ export default function MenuScreen({ navigation }) {
 
   const handleQuickCheckout = (item) => {
     if (!user) {
-      Alert.alert(
-        'Sign In Required 🔒',
-        'Please sign in to place an order.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign In', onPress: () => navigation.navigate('Login') },
-        ]
-      );
+      setShowSignInModal(true);
       return;
     }
     const total = item.price + 150; // Adjusted quick fee representation to Birr if applicable, or keep numeric sum
@@ -337,6 +331,45 @@ export default function MenuScreen({ navigation }) {
           )}
         </View>
       </View>
+
+      {/* Sign In Required Modal */}
+      <Modal
+        visible={showSignInModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowSignInModal(false)}
+      >
+        <View className="flex-1 bg-black/70 justify-center items-center px-8">
+          <View className="bg-white rounded-3xl p-6 items-center w-full max-w-[380px] shadow-2xl">
+            <View className="w-16 h-16 bg-orange-50 rounded-full items-center justify-center mb-4 border-2 border-[#B8520B]">
+              <Ionicons name="lock-closed" size={32} color="#B8520B" />
+            </View>
+            <Text className="text-xl font-black text-[#1F130D] mb-2 text-center">
+              Sign In Required
+            </Text>
+            <Text className="text-sm text-gray-600 text-center mb-6">
+              Please sign in to place an order and enjoy our delicious meals!
+            </Text>
+            
+            <TouchableOpacity 
+              onPress={() => {
+                setShowSignInModal(false);
+                navigation.navigate('Login');
+              }}
+              className="w-full bg-[#B8520B] py-3.5 rounded-xl items-center mb-3"
+            >
+              <Text className="text-white font-black text-sm">Sign In Now</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              onPress={() => setShowSignInModal(false)}
+              className="w-full bg-gray-100 py-3.5 rounded-xl items-center"
+            >
+              <Text className="text-gray-700 font-bold text-sm">Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
