@@ -231,20 +231,26 @@ router.put('/:id/assign-driver', async (req, res) => {
 // --- WAITER/CASHIER PAYMENT COLLECTION AND APPROVAL ---
 router.put('/:id/payment-approval', async (req, res) => {
   try {
-    const { approved, collectorId, approverId, waiterId, waiterName, cashierName, paymentReference } = req.body;
+    const { approved, collectorId, approverId, waiterId, waiterName, cashierName, paymentReference, paymentStatus } = req.body;
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found.' });
 
-    order.paymentStatus = approved ? 'Approved' : 'Rejected';
+    // If paymentStatus is explicitly provided, use it; otherwise use approved logic
+    if (paymentStatus) {
+      order.paymentStatus = paymentStatus;
+    } else {
+      order.paymentStatus = approved ? 'Approved' : 'Rejected';
+    }
+    
     order.paymentReference = paymentReference || order.paymentReference || '';
-    const acceptedAt = approved ? new Date() : null;
+    const acceptedAt = (approved || paymentStatus === 'Approved' || paymentStatus === 'Paid') ? new Date() : null;
     order.paymentCollectedBy = collectorId || null;
     order.paymentCollectedFrom = waiterId || order.waiter || null;
     order.paymentApprovedBy = approverId || collectorId || null;
     order.paymentApprovedAt = acceptedAt;
     order.paymentReceivedAt = acceptedAt;
 
-    if (approved) {
+    if (approved || paymentStatus === 'Approved' || paymentStatus === 'Paid') {
       order.cashierReceipt = {
         amount: Number(order.totalAmount || 0),
         cashierId: approverId || collectorId || null,
@@ -257,7 +263,7 @@ router.put('/:id/payment-approval', async (req, res) => {
       };
     }
 
-    if (approved) {
+    if (approved || paymentStatus === 'Approved') {
       order.status = 'Confirmed';
     } else if (order.status !== 'Cancelled') {
       order.status = 'Pending';
@@ -268,7 +274,7 @@ router.put('/:id/payment-approval', async (req, res) => {
     const io = req.app.get('io');
     if (io) {
       io.emit('order_payment_updated', { id: order._id, paymentStatus: order.paymentStatus, status: order.status, order });
-      if (approved) io.emit('new_kitchen_order', order);
+      if (approved || paymentStatus === 'Approved') io.emit('new_kitchen_order', order);
     }
 
     return res.status(200).json({ success: true, order });
