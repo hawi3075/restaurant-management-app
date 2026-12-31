@@ -2,300 +2,164 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 const User = require('../models/User');
+const sendEmail = require('../utils/sendEmail');
+const { requireAuth, signToken, normalizeRole } = require('../middleware/auth');
+const { publicUser, validEmail, getProfile, updateProfile } = require('../utils/profile');
 
+const MIN_PASSWORD_LENGTH = 6;
+const GOOGLE_CLIENT_IDS = (process.env.GOOGLE_CLIENT_ID
+  || '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com').split(',').map((id) => id.trim());
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
+const REDIRECT_ROUTES = {
+  manager: 'ManagerDashboard',
+  admin: 'ManagerDashboard',
+  kitchen: 'KitchenDashboard',
+  waiter: 'WaiterDashboard',
+  driver: 'DriverDashboard',
+  cashier: 'CashierDashboard',
+  superadmin: 'SuperAdminDashboard',
+  customer: 'CustomerLanding',
+};
+
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+const weakPassword = (password) => typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH;
+
+const sendSession = (res, status, user, message) => res.status(status).json({
+  success: true,
+  message,
+  token: signToken(user),
+  user: publicUser(user),
+  navigateTo: REDIRECT_ROUTES[normalizeRole(user.role)] || 'CustomerLanding',
 });
 
 router.post('/login', async (req, res) => {
-  try {
-    const { username, email, password } = req.body;
-    const loginIdentifier = username || email;
-
-    if (!loginIdentifier || !password) {
-      return res.status(400).json({ message: 'Please provide email and password.' });
-    }
-
-    const user = await User.findOne({ 
-      $or: [{ email: loginIdentifier }, { username: loginIdentifier }] 
-    });
-
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid credentials - user not found.' });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid credentials - incorrect password.' });
-    }
-
-    
-    const userRole = user.role ? user.role.toLowerCase() : 'customer';
-    const redirectRoutes = {
-      manager: 'ManagerDashboard',
-      admin: 'ManagerDashboard',
-      kitchen: 'KitchenDashboard',
-      waiter: 'WaiterDashboard',
-      driver: 'DriverDashboard',
-      cashier: 'CashierDashboard',
-      superadmin: 'SuperAdminDashboard',
-      customer: 'CustomerLanding'
-    };
-
-    return res.status(200).json({
-      success: true,
-      token: 'sample-jwt-token-xyz',
-      user: { id: user._id, email: user.email, name: user.name, role: userRole },
-      navigateTo: redirectRoutes[userRole] || 'CustomerLanding'
-    });
-  } catch (error) {
-    console.error('Login Route Error:', error);
-    return res.status(500).json({ message: 'Server error during login.' });
+  const email = text(req.body.email) || text(req.body.username);
+  const { password } = req.body;
+  if (!email || typeof password !== 'string' || !password) {
+    return res.status(400).json({ message: 'Please provide email and password.' });
   }
+
+  const user = await User.findOne({ email });
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return res.status(400).json({ message: 'Invalid email or password.' });
+  }
+  if (user.active === false) {
+    return res.status(403).json({ message: 'This account has been deactivated.' });
+  }
+  return sendSession(res, 200, user, 'Signed in.');
 });
 
+// Public sign-up always creates a customer. Staff are added through /api/staff.
 const handleRegister = async (req, res) => {
-  try {
-    const { name, email, password, phone, role } = req.body;
-    
-    let user = await User.findOne({ email });
-    if (user) {
-      return res.status(400).json({ message: 'This user already exists.' });
-    }
+  const name = text(req.body.name);
+  const email = text(req.body.email);
+  const { password } = req.body;
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    const userRole = role ? role.toLowerCase() : 'customer';
-
-    user = new User({
-      name,
-      email,
-      password: hashedPassword,
-      phone: phone || '',
-      role: userRole,
-    });
-
-    await user.save();
-
-    const redirectRoutes = {
-      manager: 'ManagerDashboard',
-      kitchen: 'KitchenDashboard',
-      waiter: 'WaiterDashboard',
-      driver: 'DriverDashboard',
-      customer: 'CustomerLanding'
-    };
-
-    return res.status(201).json({ 
-      success: true, 
-      message: 'User registered successfully.',
-      token: 'sample-jwt-token-xyz',
-      user: { id: user._id, email: user.email, name: user.name, role: userRole },
-      navigateTo: redirectRoutes[userRole] || 'CustomerLanding'
-    });
-  } catch (error) {
-    console.error('Register Route Error:', error);
-    return res.status(500).json({ message: 'Server error during registration.' });
+  if (!name || !email || !password) {
+    return res.status(400).json({ message: 'Name, email and password are required.' });
   }
+  if (!validEmail(email)) return res.status(400).json({ message: 'Please enter a valid email address.' });
+  if (weakPassword(password)) {
+    return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
+  }
+  if (await User.exists({ email })) {
+    return res.status(400).json({ message: 'This user already exists.' });
+  }
+
+  const user = await User.create({
+    name,
+    email,
+    password: await bcrypt.hash(password, 10),
+    phone: text(req.body.phone),
+    role: 'customer',
+  });
+  return sendSession(res, 201, user, 'User registered successfully.');
 };
 router.post('/signup', handleRegister);
 router.post('/register', handleRegister);
 
+// Ask Google who the token belongs to, and check it was issued for this app.
+const verifyGoogleToken = async (accessToken) => {
+  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!response.ok) return null;
+  const info = await response.json();
+  if (!GOOGLE_CLIENT_IDS.includes(info.aud) || !info.email || String(info.email_verified) !== 'true') return null;
+  return info;
+};
 
 router.post('/google', async (req, res) => {
-  try {
-    const { email, name, googleId, profileImage } = req.body;
-    if (!email) return res.status(400).json({ message: 'Google email is required.' });
+  const accessToken = text(req.body.accessToken);
+  if (!accessToken) return res.status(400).json({ message: 'Google access token is required.' });
 
-    let user = await User.findOne({ email });
-    if (!user) {
-      user = new User({ 
-        name: name || 'Google User', 
-        email, 
-        password: googleId || crypto.randomBytes(16).toString('hex'), 
-        role: 'customer' 
-      });
-      await user.save();
-    }
+  const google = await verifyGoogleToken(accessToken);
+  if (!google) return res.status(401).json({ message: 'Google sign-in could not be verified.' });
 
-    const userRole = user.role ? user.role.toLowerCase() : 'customer';
-    const redirectRoutes = {
-      manager: 'ManagerDashboard',
-      admin: 'ManagerDashboard',
-      kitchen: 'KitchenDashboard',
-      waiter: 'WaiterDashboard',
-      driver: 'DriverDashboard',
-      cashier: 'CashierDashboard',
-      superadmin: 'SuperAdminDashboard',
-      customer: 'CustomerLanding'
-    };
-
-    return res.status(200).json({ 
-      success: true, 
-      token: 'sample-jwt-token-xyz', 
-      user: { id: user._id, name: user.name, email: user.email, role: userRole }, 
-      navigateTo: redirectRoutes[userRole] || 'CustomerLanding' 
+  let user = await User.findOne({ email: google.email });
+  if (!user) {
+    user = await User.create({
+      name: text(req.body.name) || 'Google User',
+      email: google.email,
+      password: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
+      role: 'customer',
     });
-  } catch (error) {
-    console.error('Google auth backend error:', error);
-    return res.status(500).json({ message: 'Server error during Google authentication.' });
   }
+  if (user.active === false) return res.status(403).json({ message: 'This account has been deactivated.' });
+  return sendSession(res, 200, user, 'Signed in with Google.');
 });
 
-
 router.post('/forgot-password', async (req, res) => {
+  const email = text(req.body.email);
+  if (!email) return res.status(400).json({ message: 'Email address is required.' });
+
+  // Same answer whether or not the account exists, so emails can't be probed.
+  const done = () => res.json({ message: 'If that email has an account, reset instructions have been sent.' });
+  const user = await User.findOne({ email }).select('+resetPasswordToken +resetPasswordExpires');
+  if (!user) return done();
+
+  const token = crypto.randomBytes(32).toString('hex');
+  user.resetPasswordToken = hashToken(token);
+  user.resetPasswordExpires = Date.now() + 3600000;
+  await user.save();
+
   try {
-    const { email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({ message: 'Email address is required.' });
-    }
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ message: 'User with this email does not exist.' });
-    }
-
-    const token = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = token;
-    user.resetPasswordExpires = Date.now() + 3600000; 
-    await user.save();
-
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: email,
-    subject: 'Password Reset Instructions - Mead',
-    text: `Hello,\n\nYou requested a password reset for your Mead account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app.`,
-    };
-
-    await transporter.sendMail(mailOptions);
-    console.log(`Password reset email successfully sent to: ${email}`);
-    
-    return res.status(200).json({ message: 'Password reset instructions sent successfully.' });
+    await sendEmail({
+      email: user.email,
+      subject: 'Password Reset Instructions - Mead',
+      message: `Hello,\n\nYou requested a password reset for your Mead account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app. It expires in one hour.`,
+    });
   } catch (error) {
-    console.error('Forgot Password Email Error:', error);
+    console.error('Forgot Password Email Error:', error.message);
     return res.status(500).json({ message: 'Failed to send email. Check server configuration.' });
   }
+  return done();
 });
 
 router.post('/reset-password/:token', async (req, res) => {
-  try {
-    const { token } = req.params;
-    const { newPassword } = req.body;
-
-    if (!newPassword) {
-      return res.status(400).json({ message: 'New password is required.' });
-    }
-
-    const user = await User.findOne({
-      resetPasswordToken: token.trim(),
-      resetPasswordExpires: { $gt: Date.now() },
-    });
-
-    if (!user) {
-      return res.status(400).json({ message: 'Password reset token is invalid or has expired.' });
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(newPassword, salt);
-
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-
-    await user.save();
-
-    return res.status(200).json({ message: 'Password has been successfully updated.' });
-  } catch (error) {
-    console.error('Reset Password Error:', error);
-    return res.status(500).json({ message: 'Server error. Please try again later.' });
+  const { newPassword } = req.body;
+  if (weakPassword(newPassword)) {
+    return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
   }
+
+  const user = await User.findOne({
+    resetPasswordToken: hashToken(req.params.token.trim()),
+    resetPasswordExpires: { $gt: Date.now() },
+  }).select('+resetPasswordToken +resetPasswordExpires');
+  if (!user) return res.status(400).json({ message: 'Password reset token is invalid or has expired.' });
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+  return res.json({ message: 'Password has been successfully updated.' });
 });
 
-
-router.get('/profile', async (req, res) => {
-  try {
-    const headerEmail = req.header('x-user-email');
-    let user;
-    if (headerEmail) {
-      user = await User.findOne({ email: headerEmail });
-    } else {
-      user = await User.findOne();
-    }
-    if (!user) {
-      return res.status(404).json({ message: 'User not found.' });
-    }
-
-    return res.status(200).json({
-      success: true,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone || '+1 234 567 890',
-        address: user.address || '123 Main Street, Apt 4B'
-      }
-    });
-  } catch (error) {
-    console.error('Fetch Profile Error:', error);
-    return res.status(500).json({ message: 'Server error.' });
-  }
-});
-
-
-router.put('/profile', async (req, res) => {
-  try {
-    const { name, email, phone } = req.body;
-    const headerEmail = req.header('x-user-email');
-    let user;
-    if (headerEmail) {
-      user = await User.findOne({ email: headerEmail });
-    } else {
-      user = await User.findOne();
-    }
-    if (!user) return res.status(404).json({ message: 'User not found.' });
-
-    user.name = name || user.name;
-    user.email = email || user.email;
-    user.phone = phone || user.phone;
-    await user.save();
-
-    return res.status(200).json({ success: true, message: 'Profile updated successfully.', user: { id: user._id, name: user.name, email: user.email, phone: user.phone, address: user.address } });
-  } catch (error) {
-    console.error('Update Profile Error:', error);
-    return res.status(500).json({ message: 'Server error.' });
-  }
-});
-
-
-router.put('/address', async (req, res) => {
-  try {
-    const { address } = req.body;
-    const headerEmail = req.header('x-user-email');
-    let user;
-    if (headerEmail) {
-      user = await User.findOne({ email: headerEmail });
-    } else {
-      user = await User.findOne();
-    }
-    if (!user) return res.status(404).json({ message: 'User not found.' });
-
-    user.address = address;
-    await user.save();
-
-    return res.status(200).json({ success: true, message: 'Address updated successfully.' });
-  } catch (error) {
-    console.error('Update Address Error:', error);
-    return res.status(500).json({ message: 'Server error.' });
-  }
+router.get('/profile', requireAuth, getProfile);
+router.put('/profile', requireAuth, updateProfile);
+router.put('/address', requireAuth, (req, res) => {
+  req.body = { address: req.body.address };
+  return updateProfile(req, res);
 });
 
 module.exports = router;

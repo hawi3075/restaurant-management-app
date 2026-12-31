@@ -8,7 +8,10 @@ const mongoose = require('mongoose');
 
 dotenv.config();
 
+const { setupRealtime } = require('./utils/realtime');
+
 const app = express();
+app.set('trust proxy', 1); // Render terminates HTTPS in front of the app
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
@@ -21,12 +24,15 @@ const io = new Server(server, {
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-email']
 }));
 
-// Increase JSON body limit to handle base64 image uploads without 413 Payload Too Large errors
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// Dish photos are uploaded as base64 text, so the limit is higher than usual
+app.use(express.json({ limit: '10mb' }));
+app.use((req, res, next) => {
+  if (!req.body || typeof req.body !== 'object') req.body = {};
+  next();
+});
 
 // Import Routes
 const authRoutes = require('./routes/authRoutes');
@@ -54,27 +60,8 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/tables', tableRoutes);
 app.use('/api/payments', paymentRoutes);
 
-// Database Connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/restaurant_db')
-  .then(() => console.log('MongoDB Connected Successfully'))
-  .catch((err) => console.error('MongoDB connection error:', err));
-
-// Socket.io Connection
-io.on('connection', (socket) => {
-  console.log(`User Connected: ${socket.id}`);
-
-  socket.on('place_order', (data) => {
-    io.emit('new_kitchen_order', data);
-  });
-
-  socket.on('update_order_status', (data) => {
-    io.emit('order_status_updated', data);
-  });
-
-  socket.on('disconnect', () => {
-    console.log(`User Disconnected: ${socket.id}`);
-  });
-});
+// Real-time updates (see utils/realtime.js for who receives what)
+setupRealtime(io);
 
 // Make io available to routes via app locals
 app.set('io', io);
@@ -83,6 +70,25 @@ app.set('io', io);
 app.get('/', (req, res) => {
   res.send('Mead Backend API is running...');
 });
+
+app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Not found.' }));
+
+// Every error ends up here, so clients always get JSON
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.name === 'ValidationError' || error.name === 'CastError') {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+  if (error.code === 11000) return res.status(409).json({ success: false, message: 'That already exists.' });
+  if (error.status && error.status < 500) return res.status(error.status).json({ success: false, message: error.message });
+  console.error(`${req.method} ${req.path} failed:`, error);
+  return res.status(500).json({ success: false, message: 'Something went wrong. Please try again.' });
+});
+
+const connectDatabase = () =>
+  mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/restaurant_db')
+    .then(() => console.log('MongoDB Connected Successfully'))
+    .catch((err) => console.error('MongoDB connection error:', err));
 
 const PORT = process.env.PORT || 5000;
 server.on('error', (error) => {
@@ -94,6 +100,12 @@ server.on('error', (error) => {
   throw error;
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+// Tests import the app and start it themselves
+if (require.main === module) {
+  connectDatabase();
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = { app, server };

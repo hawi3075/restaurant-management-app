@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const Inventory = require('../models/Inventory');
+const { MANAGERS, requireRole } = require('../middleware/auth');
+
+router.use(requireRole(...MANAGERS));
+
 // Get all inventory items
 router.get('/', async (req, res) => {
   try {

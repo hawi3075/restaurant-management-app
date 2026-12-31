@@ -9,6 +9,9 @@ const orderSchema = new mongoose.Schema({
     default: 'dine-in' 
   },
   table: { type: mongoose.Schema.Types.ObjectId, ref: 'Table' }, // Used for dine-in
+  tableNumber: { type: String, default: '' }, // As typed by the customer
+  customerName: { type: String, default: '' },
+  phone: { type: String, default: '' },
   waiter: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Used for dine-in
   driver: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Used for deliveries
   deliveryAddress: {

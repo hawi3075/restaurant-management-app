@@ -1,4 +1,11 @@
 {
+  "name": "mead-backend",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "seed:staff": "node seedStaff.js",
+    "test": "node --test --test-force-exit"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
@@ -8,5 +15,8 @@
     "mongoose": "^9.9.1",
     "nodemailer": "^9.0.5",
     "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }
