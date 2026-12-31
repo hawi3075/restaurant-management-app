@@ -13,12 +13,12 @@ export default function CheckoutScreen({ route, navigation }) {
   const [serviceType, setServiceType] = useState('dine-in'); // Default to dine-in first
 
   // Customer Form State
-  const [fullName, setFullName] = useState('Hawi Girma');
+  const [fullName, setFullName] = useState('');
   const [streetAddress, setStreetAddress] = useState('ASTU Freshman Programs');
   const [city, setCity] = useState('Adama');
-  const [phone, setPhone] = useState('0911223344');
-  const [email, setEmail] = useState('hawig3521@gmail.com');
-  const [tableNumber, setTableNumber] = useState(route?.params?.selectedTableId || '5');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [tableNumber, setTableNumber] = useState(route?.params?.selectedTableId || '');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [isActivatingTelebirr, setIsActivatingTelebirr] = useState(false);
   const [paymentReference, setPaymentReference] = useState(`CHAPA-${Date.now()}`);
@@ -171,7 +171,7 @@ export default function CheckoutScreen({ route, navigation }) {
           if (parsedUser?.phone) setPhone(parsedUser.phone);
         }
 
-        let items = route?.params?.cartItems || [];
+        let items = route?.params?.cartItems || (route?.params?.item ? [route.params.item] : []);
         if (!items || items.length === 0) {
           const storedCart = await AsyncStorage.getItem('cart');
           items = storedCart ? JSON.parse(storedCart) : [];
@@ -222,7 +222,7 @@ export default function CheckoutScreen({ route, navigation }) {
 
   useEffect(() => {
     const handleDeepLink = (event) => {
-      if (event.url.includes('checkout') || event.url.includes('success') || event.url.includes('status=success')) {
+      if (event.url.includes('status=success')) {
         setIsOrderComplete(true);
       }
     };
@@ -230,7 +230,7 @@ export default function CheckoutScreen({ route, navigation }) {
     const subscription = Linking.addEventListener('url', handleDeepLink);
 
     Linking.getInitialURL().then((url) => {
-      if (url && (url.includes('checkout') || url.includes('success') || url.includes('status=success'))) {
+      if (url && url.includes('status=success')) {
         setIsOrderComplete(true);
       }
     });
@@ -338,16 +338,21 @@ export default function CheckoutScreen({ route, navigation }) {
         const locationDetails = `Delivery Address: ${streetAddress}, ${city} | GPS Coordinates -> Latitude: ${mapRegion.latitude.toFixed(5)}, Longitude: ${mapRegion.longitude.toFixed(5)} | Google Maps Link: ${currentMapUrl}`;
 
         const payload = {
-          customer: null,
+          customerName: fullName.trim(),
+          phone: cleanPhone,
           serviceType,
           table: serviceType === 'dine-in' ? tableNumber : null,
-          waiter: null,
+          deliveryAddress: serviceType === 'delivery' ? {
+            street: streetAddress.trim(),
+            city: city.trim(),
+            latitude: mapRegion.latitude,
+            longitude: mapRegion.longitude,
+          } : undefined,
           orderItems,
           totalAmount,
           specialInstructions: serviceType === 'delivery' ? locationDetails : `Dine-in Table: ${tableNumber}`,
           paymentMethod,
-          paymentReference: ['telebirr', 'chapa'].includes(paymentMethod) ? txRef : '',
-          paymentStatus: paymentMethod === 'chapa' ? 'Pending' : 'Pending'
+          paymentReference: ['telebirr', 'chapa'].includes(paymentMethod) ? txRef : ''
         };
 
         const res = await fetch(`${BACKEND_URL}/api/orders`, {
@@ -357,15 +362,23 @@ export default function CheckoutScreen({ route, navigation }) {
         });
 
         const data = await res.json();
+        if (data.code === 'PRICE_CHANGED') {
+          // Show the current prices, so the customer confirms the real total
+          const prices = Object.fromEntries(data.items.map(i => [String(i.menuItem), i.unitPrice]));
+          setCartItems(current => current.map(i => ({ ...i, price: prices[String(i.id)] ?? i.price })));
+        }
         if (!res.ok) throw new Error(data.message || 'Failed to place order');
+
+        // Take the ordered dishes out of the saved cart
+        const orderedIds = cartItems.map(i => String(i.id));
+        const savedCart = JSON.parse(await AsyncStorage.getItem('cart') || '[]');
+        await AsyncStorage.setItem('cart', JSON.stringify(savedCart.filter(i => !orderedIds.includes(String(i.id)))));
 
         if (paymentMethod === 'chapa') {
           const paymentResponse = await fetch(`${BACKEND_URL}/api/payments/chapa/initiate`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({
-              amount: totalAmount,
-              tx_ref: txRef,
               email,
               first_name: fullName.split(' ')[0] || fullName,
               last_name: fullName.split(' ').slice(1).join(' ') || fullName,
@@ -397,7 +410,7 @@ export default function CheckoutScreen({ route, navigation }) {
         setIsOrderComplete(true);
       } catch (err) {
         console.error('Place Order Error:', err);
-        Alert.alert('Order Failed', err.message || 'Unable to place order');
+        handleValidationFailed('order', err.message || 'Unable to place order');
       } finally {
         setIsSubmittingOrder(false); // Re-enable order button
       }
@@ -461,6 +474,8 @@ export default function CheckoutScreen({ route, navigation }) {
         {/* Form Content */}
         <ScrollView ref={scrollViewRef} showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-32">
           
+          {errors.order ? <Text className="text-xs text-red-500 font-bold mb-4">{errors.order}</Text> : null}
+
           {/* Service Type Selection */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Service Type</Text>
           <View className="flex-row space-x-3 mb-5">

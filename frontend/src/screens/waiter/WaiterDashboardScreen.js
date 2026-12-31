@@ -31,15 +31,17 @@ export default function WaiterDashboardScreen({ navigation }) {
     fetchPendingPayments();
 
     // Socket.io for real-time updates
-    const socket = io(BACKEND_URL);
-    
-    socket.on('new_kitchen_order', () => {
+    const socket = io(BACKEND_URL, {
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
+    });
+    const refresh = () => {
       fetchPendingApprovals();
-    });
-    
-    socket.on('order_status_updated', () => {
       fetchReadyOrders();
-    });
+      fetchPendingPayments();
+    };
+    socket.on('new_order_placed', refresh);
+    socket.on('order_payment_updated', refresh);
+    socket.on('order_status_updated', refresh);
 
     return () => socket.disconnect();
   }, []);
@@ -119,13 +121,11 @@ export default function WaiterDashboardScreen({ navigation }) {
       const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
       
       const payload = {
-        customer: user?.id || null,
         serviceType: 'dine-in',
         orderItems: cart.map(c => ({ menuItem: c.id, name: c.name, quantity: c.quantity, unitPrice: c.price })),
         totalAmount,
         paymentMethod: 'cash',
-        paymentStatus: 'Approved', // Waiter orders go directly to kitchen
-        status: 'Confirmed'
+        paymentStatus: 'Approved' // Waiter orders go directly to kitchen
       };
 
       const response = await fetch(`${BACKEND_URL}/api/orders`, {
@@ -134,7 +134,7 @@ export default function WaiterDashboardScreen({ navigation }) {
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) throw new Error('Order failed');
+      if (!response.ok) throw new Error((await response.json()).message || 'Order failed');
       
       Alert.alert('Order Placed!', 'Your order went directly to the kitchen');
       setCart([]);
@@ -149,23 +149,24 @@ export default function WaiterDashboardScreen({ navigation }) {
   const acceptReadyOrder = async (orderId) => {
     try {
       const token = await AsyncStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
+      const response = await fetch(`${BACKEND_URL}/api/orders/${orderId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ status: 'Served' })
       });
       
+      if (!response.ok) throw new Error((await response.json()).message);
       Alert.alert('Accepted!', 'Order marked as served');
       fetchReadyOrders();
     } catch (error) {
-      Alert.alert('Error', 'Could not accept order');
+      Alert.alert('Error', error.message || 'Could not accept order');
     }
   };
 
   const approveCustomerOrder = async (orderId) => {
     try {
       const token = await AsyncStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/orders/${orderId}/payment-approval`, {
+      const response = await fetch(`${BACKEND_URL}/api/orders/${orderId}/payment-approval`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -175,11 +176,12 @@ export default function WaiterDashboardScreen({ navigation }) {
         })
       });
       
+      if (!response.ok) throw new Error((await response.json()).message);
       Alert.alert('Approved!', 'Order sent to kitchen');
       fetchPendingApprovals();
       fetchReadyOrders();
     } catch (error) {
-      Alert.alert('Error', 'Could not approve order');
+      Alert.alert('Error', error.message || 'Could not approve order');
     }
   };
 
@@ -296,7 +298,7 @@ export default function WaiterDashboardScreen({ navigation }) {
             <Text className="text-xs font-bold text-gray-400 uppercase mb-3 mt-6">Accepted Orders</Text>
             {acceptedOrders.map((order, idx) => (
               <View key={idx} className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-3">
-                <Text className="text-sm font-bold">✅ Table {order.table?.tableNumber || 'N/A'}</Text>
+                <Text className="text-sm font-bold">✅ Table {order.table?.tableNumber || order.tableNumber || 'N/A'}</Text>
                 <Text className="text-xs text-gray-600">Status: {order.status}</Text>
               </View>
             ))}
@@ -304,7 +306,7 @@ export default function WaiterDashboardScreen({ navigation }) {
             <Text className="text-xs font-bold text-gray-400 uppercase mb-3 mt-6">Payment Status</Text>
             {pendingPayments.map((order, idx) => (
               <View key={idx} className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mb-3">
-                <Text className="text-sm font-bold">💰 Table {order.table?.tableNumber || 'N/A'}</Text>
+                <Text className="text-sm font-bold">💰 Table {order.table?.tableNumber || order.tableNumber || 'N/A'}</Text>
                 <Text className="text-xs text-gray-600">Payment: {order.paymentStatus || 'Not Accepted'}</Text>
                 <Text className="text-xs font-bold text-[#B8520B] mt-1">Birr {order.totalAmount}</Text>
               </View>
@@ -323,7 +325,7 @@ export default function WaiterDashboardScreen({ navigation }) {
             ) : pendingApprovalOrders.map((order, idx) => (
               <View key={idx} className="bg-white border border-gray-200 rounded-2xl p-4 mb-3">
                 <Text className="text-sm font-bold">Customer Order #{String(order._id).slice(-6)}</Text>
-                <Text className="text-xs text-gray-600 mt-1">Table: {order.table?.tableNumber || 'N/A'}</Text>
+                <Text className="text-xs text-gray-600 mt-1">Table: {order.table?.tableNumber || order.tableNumber || 'N/A'}</Text>
                 <Text className="text-xs text-gray-600">Items: {order.orderItems?.length || 0}</Text>
                 <Text className="text-sm font-bold text-[#B8520B] mt-2">Total: Birr {order.totalAmount}</Text>
                 <TouchableOpacity 

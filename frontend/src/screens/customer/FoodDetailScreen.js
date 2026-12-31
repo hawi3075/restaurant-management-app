@@ -23,7 +23,7 @@ export default function FoodDetailScreen({ route, navigation }) {
     const loadReviews = async () => {
       try {
         setIsLoadingReviews(true);
-        const response = await fetch(`${API_URL}/api/reviews`);
+        const response = await fetch(`${API_URL}/api/reviews?itemId=${foodItem?.id || ''}`);
         const data = await response.json();
         const items = Array.isArray(data) ? data : data.reviews || [];
         setReviews(

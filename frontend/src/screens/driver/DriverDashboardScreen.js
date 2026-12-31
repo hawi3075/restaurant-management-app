@@ -48,22 +48,13 @@ export default function DriverDashboardScreen({ route, navigation }) {
       console.log('Driver connected to real-time socket server');
     });
 
-    socket.on('orderCreated', (newOrder) => {
-      showAlertBanner('🔔 New delivery order received!');
-      fetchDeliveries();
-    });
-
-    socket.on('orderUpdated', (updatedOrder) => {
-      // Live alert when kitchen marks a delivery order as Ready
-      const status = updatedOrder?.status || '';
-      const isDelivery = updatedOrder?.orderType === 'delivery' || !!updatedOrder?.deliveryAddress || !!updatedOrder?.shippingAddress || !!updatedOrder?.customer?.address;
-      if (status === 'Ready' && isDelivery) {
+    socket.on('food_ready', (order) => {
+      if (order?.serviceType === 'delivery') {
         showAlertBanner('📦 Food is READY — head to kitchen for pickup!');
       }
-      fetchDeliveries();
     });
 
-    socket.on('statusUpdated', (data) => {
+    socket.on('order_status_updated', () => {
       fetchDeliveries();
     });
 
@@ -155,11 +146,13 @@ export default function DriverDashboardScreen({ route, navigation }) {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
-        quality: 0.7,
+        quality: 0.5,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        setDriverImage(result.assets[0].uri);
+        const { base64, mimeType, uri } = result.assets[0];
+        setDriverImage(base64 ? `data:${mimeType || 'image/jpeg'};base64,${base64}` : uri);
       }
     } catch (error) {
       console.error('Image Picker Error:', error);
@@ -239,24 +232,17 @@ export default function DriverDashboardScreen({ route, navigation }) {
 
       const deliveryOrders = rawOrders.filter(order => {
         const type = order.orderType || order.serviceType || '';
-        const hasDeliveryAddress = !!order.deliveryAddress || !!order.shippingAddress || !!order.customer?.address;
-        const isDeliveryType = type === 'delivery';
-        // Include if explicitly delivery type OR has a delivery address
-        // Also only show orders that are not yet delivered
-        const notDelivered = order.status !== 'Delivered' && order.status !== 'Served';
-        return (isDeliveryType || hasDeliveryAddress) && notDelivered;
+        return type === 'delivery' && order.status !== 'Delivered' && order.status !== 'Served';
       });
 
       const mapped = deliveryOrders.map((order, index) => {
-        const customerName = order.customer?.name || order.customerName || 'Customer';
-        const customerAddress = order.deliveryAddress || order.shippingAddress || order.customer?.address || 'Delivery Address Pending';
-        
-        const mapsCoords = order.location?.coordinates || order.coordinates || null;
-        const googleMapsUrl = mapsCoords 
-          ? `https://www.google.com/maps/search/?api=1&query=${mapsCoords.latitude},${mapsCoords.longitude}`
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customerAddress)}`;
+        const customerName = order.customerName || order.customer?.name || 'Customer';
+        const place = order.deliveryAddress || {};
+        const customerAddress = [place.street, place.city].filter(Boolean).join(', ') || order.customer?.address || 'Delivery Address Pending';
+        const mapsQuery = place.latitude && place.longitude ? `${place.latitude},${place.longitude}` : customerAddress;
+        const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
-        const phone = order.customer?.phone || order.phone || '+251 911 234 567';
+        const phone = order.phone || order.customer?.phone || 'No phone number';
         
         const orderItems = (order.orderItems || order.items || []).map(item => {
           const qty = Number(item.quantity) || 1;
@@ -273,7 +259,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
 
         let mappedStatus = 'Ready for Pickup';
         if (order.status === 'Ready' || order.status === 'Ready for Pickup') mappedStatus = 'Ready for Pickup';
-        if (order.status === 'On the Way' || order.deliveryStatus === 'On the Way') mappedStatus = 'On the Way';
+        if (order.status === 'Out for Delivery') mappedStatus = 'On the Way';
         if (order.status === 'Delivered' || order.deliveryStatus === 'Delivered') mappedStatus = 'Delivered';
 
         return {

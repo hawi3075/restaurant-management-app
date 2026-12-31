@@ -25,7 +25,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
   const formatOrderData = (ordersList) => {
     return (ordersList || []).map((order, index) => {
       let formattedAddress = null;
-      if (order.deliveryAddress) {
+      if (order.serviceType === 'delivery' && order.deliveryAddress) {
         if (typeof order.deliveryAddress === 'object') {
           const { street, city } = order.deliveryAddress;
           formattedAddress = [street, city].filter(Boolean).join(', ') || 'GPS Location Coordinates';
@@ -48,7 +48,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
 
       return {
         id: order._id || order.id || `k${index + 1}`,
-        table: order.table?.tableNumber ? `Table ${String(order.table.tableNumber).padStart(2, '0')}` : (order.table || 'Walk-in'),
+        table: order.table?.tableNumber ? `Table ${String(order.table.tableNumber).padStart(2, '0')}` : (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'),
         time: order.createdAt ? new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now',
         status: order.status === 'Pending' ? 'Pending' : order.status === 'Confirmed' || order.status === 'Preparing' || order.status === 'Cooking' ? 'Cooking' : order.status === 'Ready' ? 'Ready' : order.status,
         source: order.paymentMethod === 'telebirr' ? 'Telebirr Order' : (order.serviceType || 'Customer App'),
@@ -94,32 +94,29 @@ export default function KitchenDashboardScreen({ route, navigation }) {
     loadChefProfile();
     fetchKitchenOrders();
 
-    AsyncStorage.getItem('token').then((token) => {
-      const socket = io(SOCKET_URL, {
-        transports: ['websocket'],
-        auth: { token }
-      });
-
-      socket.on('new_order_placed', (newOrder) => {
-        setKitchenOrders(prev => [formatOrderData([newOrder])[0], ...prev]);
-      });
-
-      socket.on('order_status_updated', (data) => {
-        const targetId = data.id || data._id;
-        const updatedStatus = data.status === 'Preparing' || data.status === 'Cooking' ? 'Cooking' : data.status;
-        
-        setKitchenOrders(prev => prev.map(o => {
-          if (String(o.id) === String(targetId)) {
-            return { ...o, status: updatedStatus };
-          }
-          return o;
-        }));
-      });
-
-      return () => {
-        socket.disconnect();
-      };
+    const socket = io(SOCKET_URL, {
+      transports: ['websocket'],
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
+
+    // Sent once the payment is approved
+    socket.on('new_kitchen_order', (newOrder) => {
+      const [formatted] = formatOrderData([newOrder]);
+      setKitchenOrders(prev => [formatted, ...prev.filter(o => String(o.id) !== String(formatted.id))]);
+    });
+
+    socket.on('order_status_updated', (data) => {
+      const finished = ['Served', 'Cancelled', 'Out for Delivery'].includes(data.status);
+      const updatedStatus = data.status === 'Preparing' || data.status === 'Confirmed' ? 'Cooking' : data.status;
+
+      setKitchenOrders(prev => finished
+        ? prev.filter(o => String(o.id) !== String(data.id))
+        : prev.map(o => (String(o.id) === String(data.id) ? { ...o, status: updatedStatus } : o)));
+    });
+
+    return () => {
+      socket.disconnect();
+    };
   }, [fetchKitchenOrders]);
 
   const loadChefProfile = async () => {

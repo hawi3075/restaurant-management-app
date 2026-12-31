@@ -59,8 +59,13 @@ export default function CashierDashboardScreen({ navigation }) {
       });
       if (response.ok) {
         setOrders(current => current.filter(item => item._id !== order._id));
-        Alert.alert('Payment accepted', `ETB ${Number(order.totalAmount || 0).toFixed(2)} accepted and sent to the kitchen.`);
+        Alert.alert(
+          approved ? 'Payment accepted' : 'Payment rejected',
+          `ETB ${Number(order.totalAmount || 0).toFixed(2)} ${approved ? 'accepted and sent to the kitchen.' : 'was not accepted.'}`
+        );
         fetchPending();
+      } else {
+        Alert.alert('Error', (await response.json()).message || 'Could not update this payment.');
       }
     } catch (error) {
       console.error('Payment approval error:', error);
