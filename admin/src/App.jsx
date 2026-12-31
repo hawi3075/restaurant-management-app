@@ -5,15 +5,15 @@ import {
   Package, MessageSquareText, Star, Crown, LogOut, Menu, RefreshCw,
   Search, Plus, Trash2, CheckCircle2, XCircle, Eye, EyeOff, Moon, Sun,
   ArrowLeft, X,
-  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell
+  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell, Wallet
 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://restaurant-management-app-wqmp.onrender.com')).replace(/\/$/, '');
 
 const translations = {
-  English: { Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
-  Amharic: { Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
-  'Afaan Oromo': { Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
+  English: { Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Revenue:'Revenue', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
+  Amharic: { Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', Revenue:'ገቢ', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
+  'Afaan Oromo': { Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', Revenue:'Galii', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
 };
 
 function t(language, text) { return translations[language]?.[text] || text; }
@@ -120,6 +120,24 @@ function useAdminPreferences() {
   return { theme, setTheme, language, setLanguage };
 }
 
+// Messages from the cashier about missing money. Checked every 30 seconds.
+function useOpenReports() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const check = () => api('/api/admin/reports/open-count').then(data => {
+      const seen = Number(sessionStorage.getItem('mead_open_reports') || 0);
+      if (data.count > seen) notify('The cashier reported missing money. See Revenue.', 'error');
+      sessionStorage.setItem('mead_open_reports', data.count);
+      setCount(data.count);
+    }).catch(() => {});
+    check();
+    const timer = setInterval(check, 30000);
+    window.addEventListener('mead-reports', check);
+    return () => { clearInterval(timer); window.removeEventListener('mead-reports', check); };
+  }, []);
+  return count;
+}
+
 function Shell({ children }) {
   const session = getSession();
   const navigate = useNavigate();
@@ -132,10 +150,12 @@ function Shell({ children }) {
     return () => window.removeEventListener('mead-toast', showToast);
   }, []);
   const { theme, setTheme, language, setLanguage } = useAdminPreferences();
+  const openReports = useOpenReports();
   const [profile, setProfile] = useState(() => JSON.parse(localStorage.getItem('mead_profile') || 'null') || session?.user || {});
   const nav = useMemo(() => {
     const base = [
       ['Dashboard', '/dashboard', LayoutDashboard], ['Orders', '/orders', ReceiptText],
+      ['Revenue', '/revenue', Wallet],
       ['Customers', '/users', Users], ['Staff', '/staff', ShieldCheck],
       ['Menu', '/menu', UtensilsCrossed], ['Inventory', '/inventory', Package],
       ['Support', '/support', MessageSquareText], ['Reviews', '/reviews', Star]
@@ -163,7 +183,7 @@ function Shell({ children }) {
   return <div className="app-shell">
     <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
       <div className="side-brand"><div className="brand-mark small">M</div><div><strong>Mead</strong><span>Administration</span></div></div>
-      <nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} onClick={() => setMobileNav(false)}><Icon size={18} /><span>{t(language, label)}</span></NavLink>)}</nav>
+      <nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} onClick={() => setMobileNav(false)}><Icon size={18} /><span>{t(language, label)}</span>{path === '/revenue' && openReports > 0 && <em className="nav-count">{openReports}</em>}</NavLink>)}</nav>
       <div className="side-user"><button className="side-profile-button" onClick={() => setProfileOpen(true)}><div className="avatar">{profile?.image ? <img src={profile.image} alt="" /> : session?.user?.name?.[0] || 'A'}</div><div><strong>{profile?.name || session?.user?.name || 'Admin'}</strong><span>{session?.user?.role || 'admin'}</span></div></button><button onClick={logout} title="Sign out"><LogOut size={17} /></button></div>
     </aside>
     <main className="main-area">
@@ -317,6 +337,33 @@ function InventoryPage() {
     {loading?<Loading/>:<div className="data-table inventory-table"><TableHead columns={['No.','Ingredient','Quantity','Unit','Supplier','Actions']}/>{items.map((item,index)=><div className="data-row" key={item._id}><span className="row-number soft">{String(index+1).padStart(2,'0')}</span><b>{item.ingredientName}</b><strong>{item.quantity}</strong><span>{item.unit}</span><span>{item.supplier||'—'}</span><div className="row-actions"><button onClick={()=>openEdit(item)} title="Edit"><Edit3 size={16}/></button><button onClick={()=>setConfirm({_id:item._id,name:item.ingredientName})} title="Delete"><Trash2 size={16}/></button></div></div>)}</div>}<ConfirmModal confirm={confirm} onCancel={()=>setConfirm(null)} onConfirm={remove}/></Page>;
 }
 
+const money = value => `ETB ${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+function RevenuePage() {
+  const [data, setData] = useState(null); const [loading, setLoading] = useState(true);
+  const load = () => { setLoading(true); api('/api/admin/revenue').then(setData).catch(() => setData(null)).finally(() => setLoading(false)); };
+  useEffect(load, []);
+  const resolve = async report => {
+    await api(`/api/admin/reports/${report._id}`, { method: 'PUT', body: JSON.stringify({ status: 'Resolved' }) });
+    notify('Report marked as resolved'); window.dispatchEvent(new Event('mead-reports')); load();
+  };
+  const cards = data ? [
+    ['Total revenue', data.total, 'Confirmed by cashier'],
+    ["Today's revenue", data.today, `${data.todayCount} receipts today`],
+    ['With waiters', data.waiting, 'Not given to cashier yet'],
+    ['Missing money', data.missing, 'Reported by cashier'],
+    ['Served, not paid', data.unpaid, 'No money recorded']
+  ] : [];
+  return <Page title="Revenue" subtitle="Money confirmed by the cashier." action={<button className="icon-button" onClick={load}><RefreshCw size={18} /></button>}>
+    {loading ? <Loading /> : !data ? <div className="empty">Could not load revenue.</div> : <>
+      <section className="stat-grid">{cards.map(([label, value, unit]) => <article className="stat-card" key={label}><p>{label}</p><strong>{money(value)}</strong><span>{unit}</span></article>)}</section>
+      {data.reports.length > 0 && <section className="revenue-section"><h3>Messages from cashier</h3><div className="ticket-list">{data.reports.map(report => <article className="ticket" key={report._id}><header><div><strong>{report.cashierName}</strong><span>{new Date(report.createdAt).toLocaleString()}</span></div><em>{report.status}</em></header><h3>{report.waiterName} is short {money(report.expected - report.received)}</h3><p>ORD-{String(report.order).slice(-6).toUpperCase()}: expected {money(report.expected)}, received {money(report.received)}.{report.note && ` "${report.note}"`}</p>{report.status === 'Open' && <button className="primary-button compact" onClick={() => resolve(report)}>Mark as resolved</button>}</article>)}</div></section>}
+      <section className="revenue-section"><h3>Today by waiter</h3>{data.waiters.length ? <div className="data-table revenue-waiters"><TableHead columns={['Waiter', 'Collected', 'Confirmed', 'Waiting', 'Missing', 'Not paid']} />{data.waiters.map(waiter => <div className="data-row" key={waiter.id}><b>{waiter.name}</b><span>{money(waiter.collected)}</span><span>{money(waiter.confirmed)}</span><span>{money(waiter.waiting)}</span><span className={waiter.missing > 0 ? 'bad' : ''}>{money(waiter.missing)}</span><span>{money(waiter.unpaid)}</span></div>)}</div> : <div className="empty">No money collected today.</div>}</section>
+      <section className="revenue-section"><h3>Cashier receipts</h3>{data.receipts.length ? <div className="data-table revenue-receipts"><TableHead columns={['Order', 'Food', 'Waiter', 'Cashier', 'Date', 'Received']} />{data.receipts.map(receipt => <div className="data-row" key={receipt.orderId}><b>ORD-{String(receipt.orderId).slice(-6).toUpperCase()}</b><span>{receipt.items}</span><span>{receipt.waiterName}</span><span>{receipt.cashierName}</span><span>{receipt.acceptedAt ? new Date(receipt.acceptedAt).toLocaleString() : ''}</span><b className={receipt.amount < receipt.expected ? 'bad' : ''}>{money(receipt.amount)}</b></div>)}</div> : <div className="empty">The cashier has not confirmed any money yet.</div>}</section>
+    </>}
+  </Page>;
+}
+
 function SupportPage() {
   const [tickets,setTickets]=useState([]); const [loading,setLoading]=useState(true); const [reply,setReply]=useState({});
   const load=()=>{setLoading(true);api('/api/support').then(data=>setTickets(data.tickets||data.messages||[])).catch(()=>setTickets([])).finally(()=>setLoading(false));};useEffect(load,[]);
@@ -351,6 +398,7 @@ export default function App() {
     <Route path="/login" element={<Login />} />
     <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
     <Route path="/orders" element={<Protected><OrdersPage /></Protected>} />
+    <Route path="/revenue" element={<Protected><RevenuePage /></Protected>} />
     <Route path="/users" element={<Protected><UsersPage /></Protected>} />
     <Route path="/staff" element={<Protected><StaffPage /></Protected>} />
     <Route path="/menu" element={<Protected><MenuPage /></Protected>} />

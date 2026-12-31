@@ -427,15 +427,15 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
           <Text className="text-lg font-black text-[#1F130D] mb-1 text-center">Order Submitted!</Text>
           <Text className="text-sm text-gray-600 text-center mb-2">
-            Your order has been placed and is now waiting for waiter/cashier approval.
+            Your order has been placed and is now waiting for waiter approval.
           </Text>
           <View className="bg-[#FEF7F3] border border-[#B8520B]/30 p-3 rounded-xl mb-6 w-full">
             <View className="flex-row items-center mb-2">
               <Ionicons name="hourglass-outline" size={16} color="#B8520B" />
-              <Text className="text-xs font-bold text-[#B8520B] ml-2">Waiting for Payment Approval</Text>
+              <Text className="text-xs font-bold text-[#B8520B] ml-2">Waiting for Waiter Approval</Text>
             </View>
             <Text className="text-[11px] text-gray-600">
-              A waiter or cashier will verify your payment. Once approved, your order will go to the kitchen and you'll see "Order Successful" status.
+              A waiter will check your order. Once approved, it goes to the kitchen and your order status changes to "Ordered successfully".
             </Text>
           </View>
           

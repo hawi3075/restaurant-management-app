@@ -1,3 +1,11 @@
+// How an order moves:
+//   1. A customer orders, or a waiter orders for them.
+//   2. A waiter approves it (their own orders are approved already).   -> kitchen
+//   3. The chef cooks it and marks it Ready.                           -> waiter is told
+//   4. The waiter serves it and records the money they were given.     -> cashier
+//   5. The cashier confirms the money, or reports a shortage.          -> manager
+// `status` follows the food. `paymentStatus` follows the money:
+//   Pending (not paid) -> Paid (waiter has it) -> Approved (cashier has it)
 const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
@@ -5,8 +13,10 @@ const Order = require('../models/Order');
 const MenuItem = require('../models/MenuItem');
 const Table = require('../models/Table');
 const User = require('../models/User');
+const MoneyReport = require('../models/MoneyReport');
 const { MANAGERS, STAFF, normalizeRole, requireAuth, requireRole } = require('../middleware/auth');
 const { emitToStaff, emitOrder } = require('../utils/realtime');
+const { startOfToday, receivedAmount, summarize, sum } = require('../utils/money');
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=400&q=80';
 const CONTACT = 'name email phone address';
@@ -25,14 +35,13 @@ const STATUS_ALIASES = {
   Completed: 'Served',
   Cancelled: 'Cancelled',
 };
-const NEEDS_PAYMENT = ['Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Served'];
+const WAITING_APPROVAL = ['Pending', 'AwaitingPaymentApproval'];
 
-// What each role may move an order to. Managers may set any status.
+// What each role may move an order to, and from. Managers may set any status.
 const ROLE_STATUSES = {
-  kitchen: ['Preparing', 'Ready'],
-  waiter: ['Served', 'Cancelled'],
-  cashier: ['Cancelled'],
-  driver: ['Out for Delivery', 'Served'],
+  kitchen: { Preparing: ['Confirmed', 'Preparing'], Ready: ['Confirmed', 'Preparing'] },
+  waiter: { Served: ['Ready'] },
+  driver: { 'Out for Delivery': ['Ready'], Served: ['Out for Delivery'] },
 };
 
 const text = (value) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
@@ -78,7 +87,6 @@ router.get('/user', requireAuth, async (req, res) => {
 // --- KITCHEN QUEUE (GET /api/orders/incoming) ---
 router.get('/incoming', requireRole('kitchen', ...MANAGERS), async (req, res) => {
   const orders = await Order.find({
-    paymentStatus: 'Approved',
     status: { $in: ['Confirmed', 'Preparing', 'Ready'] },
   }).populate('table').sort({ createdAt: -1 });
   res.json({ success: true, orders });
@@ -98,10 +106,38 @@ router.get('/waiter/active', requireRole('waiter', ...MANAGERS), async (req, res
   res.json(orders);
 });
 
-// --- ORDERS WAITING FOR PAYMENT APPROVAL ---
-router.get('/cashier/pending', requireRole('waiter', 'cashier', ...MANAGERS), async (req, res) => {
-  const orders = await Order.find({ paymentStatus: { $in: ['Pending', 'Paid'] }, status: { $ne: 'Cancelled' } })
-    .populate('customer', CONTACT).populate('table').populate('paymentCollectedBy', 'name email role').sort({ createdAt: -1 });
+// --- CUSTOMER ORDERS WAITING FOR A WAITER (GET /api/orders/waiter/approvals) ---
+router.get('/waiter/approvals', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const orders = await Order.find({ status: { $in: WAITING_APPROVAL }, paymentStatus: { $ne: 'Rejected' } })
+    .populate('customer', CONTACT).populate('table').sort({ createdAt: -1 });
+  res.json({ success: true, orders });
+});
+
+// --- APPROVED ORDERS THE CASHIER HAS NOT CONFIRMED YET (GET /api/orders/waiter/payments) ---
+router.get('/waiter/payments', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const orders = await Order.find({
+    status: { $nin: [...WAITING_APPROVAL, 'Cancelled'] },
+    paymentStatus: { $in: ['Pending', 'Paid'] },
+  }).populate('customer', CONTACT).populate('table').sort({ createdAt: -1 });
+  res.json({ success: true, orders });
+});
+
+// --- THE WAITER'S OWN MONEY FOR TODAY (GET /api/orders/waiter/audit) ---
+router.get('/waiter/audit', requireRole('waiter'), async (req, res) => {
+  const orders = await Order.find({
+    status: { $ne: 'Cancelled' },
+    $or: [
+      { paymentCollectedBy: req.user.id, paymentReceivedAt: { $gte: startOfToday() } },
+      { waiter: req.user.id, status: 'Served', paymentStatus: 'Pending' },
+    ],
+  });
+  res.json({ success: true, audit: summarize(orders) });
+});
+
+// --- MONEY WAITING FOR THE CASHIER (GET /api/orders/cashier/pending) ---
+router.get('/cashier/pending', requireRole('cashier', ...MANAGERS), async (req, res) => {
+  const orders = await Order.find({ paymentStatus: 'Paid', status: { $nin: [...WAITING_APPROVAL, 'Cancelled'] } })
+    .populate('customer', CONTACT).populate('table').populate('paymentCollectedBy', 'name email role').sort({ paymentReceivedAt: -1 });
   res.json({ success: true, orders });
 });
 
@@ -112,18 +148,16 @@ router.get('/cashier/ledger', requireRole('cashier', ...MANAGERS), async (req, r
     .populate('paymentCollectedFrom', 'name email role')
     .populate('waiter', 'name email role')
     .sort({ paymentApprovedAt: -1 });
-
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const today = approved.filter((order) => order.paymentApprovedAt >= todayStart);
+  const today = approved.filter((order) => order.paymentApprovedAt >= startOfToday());
 
   res.json({
     success: true,
-    todayTotal: today.reduce((sum, order) => sum + order.totalAmount, 0),
+    todayTotal: sum(today, receivedAmount),
     todayCount: today.length,
     receipts: approved.map((order) => ({
       orderId: order._id,
-      amount: Number(order.cashierReceipt?.amount || order.totalAmount || 0),
+      amount: receivedAmount(order),
+      expected: order.totalAmount,
       cashierId: order.paymentApprovedBy?._id || order.cashierReceipt?.cashierId || null,
       cashierName: order.paymentApprovedBy?.name || order.cashierReceipt?.cashierName || 'Cashier',
       waiterId: order.paymentCollectedFrom?._id || order.waiter?._id || order.cashierReceipt?.waiterId || null,
@@ -186,7 +220,7 @@ router.post('/', requireAuth, async (req, res) => {
   const serviceType = body.serviceType === 'delivery' ? 'delivery' : 'dine-in';
   const order = new Order({
     customer: isStaff ? null : req.user.id,
-    customerName: text(body.customerName) || (isStaff ? 'Walk-in' : req.user.name),
+    customerName: text(body.customerName) || (isStaff ? 'Walk-in Customer' : req.user.name),
     phone: text(body.phone),
     serviceType,
     waiter: req.user.role === 'waiter' ? req.user.id : null,
@@ -218,40 +252,55 @@ router.post('/', requireAuth, async (req, res) => {
     }
   }
 
-  // Staff who take payments may send an order straight to the kitchen.
-  const paidAtTable = body.paymentStatus === 'Approved' && ['waiter', 'cashier', ...MANAGERS].includes(req.user.role);
-  if (paidAtTable) approvePayment(order, req.user);
+  // A waiter ordering for a customer has already approved it
+  const approved = ['waiter', ...MANAGERS].includes(req.user.role);
+  if (approved) order.status = 'Confirmed';
 
   await order.save();
   await order.populate('table');
 
   emitToStaff(req, 'new_order_placed', order);
-  if (paidAtTable) emitToStaff(req, 'new_kitchen_order', order);
+  if (approved) emitToStaff(req, 'new_kitchen_order', order);
   return res.status(201).json({ success: true, order });
 });
 
-function approvePayment(order, staff, collectedFrom) {
-  const now = new Date();
-  const waiterId = collectedFrom?.id || (staff.role === 'waiter' ? staff.id : order.waiter) || null;
-  const waiterName = collectedFrom?.name || (staff.role === 'waiter' ? staff.name : 'Waiter');
-  order.paymentStatus = 'Approved';
-  order.status = 'Confirmed';
-  order.paymentCollectedBy = staff.id;
-  order.paymentCollectedFrom = waiterId;
-  order.paymentApprovedBy = staff.id;
-  order.paymentApprovedAt = now;
-  order.paymentReceivedAt = now;
-  order.cashierReceipt = {
-    amount: order.totalAmount,
-    cashierId: staff.id,
-    cashierName: staff.name,
-    waiterId,
-    waiterName,
-    acceptedAt: now,
-    paymentMethod: order.paymentMethod,
-    orderId: String(order._id),
-  };
-}
+// --- WAITER APPROVES THE ORDER (PUT /api/orders/:id/approve) ---
+// This is about the food only. The money is recorded later.
+router.put('/:id/approve', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const approved = req.body.approved !== false;
+  // Matching on the status means two waiters can't both approve the same order
+  const order = await Order.findOneAndUpdate(
+    { _id: req.params.id, status: { $in: WAITING_APPROVAL } },
+    {
+      status: approved ? 'Confirmed' : 'Cancelled',
+      ...(req.user.role === 'waiter' ? { waiter: req.user.id } : {}),
+    },
+    { returnDocument: 'after' }
+  ).populate('table');
+  if (!order) return badRequest(res, 'This order is not waiting for approval.');
+
+  emitOrder(req, 'order_status_updated', order);
+  if (approved) emitToStaff(req, 'new_kitchen_order', order);
+  return res.json({ success: true, order });
+});
+
+// --- WAITER HAS THE CUSTOMER'S MONEY (PUT /api/orders/:id/collect-payment) ---
+router.put('/:id/collect-payment', requireRole('waiter', ...MANAGERS), async (req, res) => {
+  const order = await Order.findOneAndUpdate(
+    { _id: req.params.id, paymentStatus: 'Pending', status: { $nin: [...WAITING_APPROVAL, 'Cancelled'] } },
+    {
+      paymentStatus: 'Paid',
+      paymentCollectedBy: req.user.id,
+      paymentCollectedFrom: req.user.id,
+      paymentReceivedAt: new Date(),
+    },
+    { returnDocument: 'after' }
+  ).populate('table');
+  if (!order) return badRequest(res, 'This order is not waiting for payment.');
+
+  emitOrder(req, 'order_payment_updated', order);
+  return res.json({ success: true, order });
+});
 
 // --- ASSIGN DRIVER TO ORDER (PUT /api/orders/:id/assign-driver) ---
 router.put('/:id/assign-driver', requireRole(...MANAGERS), async (req, res) => {
@@ -270,28 +319,61 @@ router.put('/:id/assign-driver', requireRole(...MANAGERS), async (req, res) => {
   return res.json({ success: true, order });
 });
 
-// --- PAYMENT APPROVAL (PUT /api/orders/:id/payment-approval) ---
-router.put('/:id/payment-approval', requireRole('waiter', 'cashier', ...MANAGERS), async (req, res) => {
-  const order = await Order.findById(req.params.id);
+// --- CASHIER HAS THE WAITER'S MONEY (PUT /api/orders/:id/payment-approval) ---
+// Send `receivedAmount` when it is less than the total. That reports the
+// shortage to the manager, and only the money received counts as revenue.
+router.put('/:id/payment-approval', requireRole('cashier', ...MANAGERS), async (req, res) => {
+  const order = await Order.findById(req.params.id).populate('paymentCollectedBy', 'name');
   if (!order) return res.status(404).json({ message: 'Order not found.' });
-  if (order.status === 'Cancelled') return badRequest(res, 'This order was cancelled.');
-  if (order.paymentStatus === 'Approved') return badRequest(res, 'This payment has already been approved.');
-
-  if (text(req.body.paymentReference)) order.paymentReference = text(req.body.paymentReference);
-
-  if (req.body.approved === true) {
-    const waiter = mongoose.isValidObjectId(req.body.waiterId) ? await User.findById(req.body.waiterId) : null;
-    approvePayment(order, req.user, waiter && { id: waiter._id, name: waiter.name });
-  } else {
-    order.paymentStatus = 'Rejected';
-    order.status = 'Pending';
+  if (order.paymentStatus === 'Approved') return badRequest(res, 'This payment has already been confirmed.');
+  if (order.paymentStatus !== 'Paid' || [...WAITING_APPROVAL, 'Cancelled'].includes(order.status)) {
+    return badRequest(res, 'The waiter has not handed over money for this order.');
   }
-  await order.save();
-  await order.populate('table');
 
-  emitOrder(req, 'order_payment_updated', order);
-  if (order.paymentStatus === 'Approved') emitToStaff(req, 'new_kitchen_order', order);
-  return res.json({ success: true, order });
+  const received = req.body.receivedAmount === undefined ? order.totalAmount : Number(req.body.receivedAmount);
+  if (!Number.isFinite(received) || received < 0 || received > order.totalAmount) {
+    return badRequest(res, `Enter an amount between 0 and ${order.totalAmount}.`);
+  }
+
+  const now = new Date();
+  const waiterName = order.paymentCollectedBy?.name || 'Online payment';
+  const waiterId = order.paymentCollectedBy?._id || null;
+  const saved = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: 'Paid' },
+    {
+      paymentStatus: 'Approved',
+      paymentApprovedBy: req.user.id,
+      paymentApprovedAt: now,
+      cashierReceipt: {
+        amount: received,
+        cashierId: req.user.id,
+        cashierName: req.user.name,
+        waiterId,
+        waiterName,
+        acceptedAt: now,
+        paymentMethod: order.paymentMethod,
+        orderId: String(order._id),
+      },
+    },
+    { returnDocument: 'after' }
+  ).populate('table');
+  if (!saved) return badRequest(res, 'This payment has already been confirmed.');
+
+  if (received < order.totalAmount) {
+    await MoneyReport.create({
+      order: order._id,
+      waiter: waiterId,
+      waiterName,
+      cashier: req.user.id,
+      cashierName: req.user.name,
+      expected: order.totalAmount,
+      received,
+      note: text(req.body.note).slice(0, 1000),
+    });
+  }
+
+  emitOrder(req, 'order_payment_updated', saved);
+  return res.json({ success: true, order: saved, reported: received < order.totalAmount });
 });
 
 // --- UPDATE ORDER STATUS (PUT /api/orders/:id/status) ---
@@ -300,31 +382,33 @@ router.put('/:id/status', requireRole(...STAFF), async (req, res) => {
   if (!status) return badRequest(res, `Unknown order status "${text(req.body.status)}".`);
 
   const { role, id: userId } = req.user;
-  if (!MANAGERS.includes(role) && !ROLE_STATUSES[role]?.includes(status)) {
+  const isManager = MANAGERS.includes(role);
+  const allowedFrom = ROLE_STATUSES[role]?.[status];
+  if (!isManager && !allowedFrom) {
     return res.status(403).json({ message: `You do not have permission to mark orders as ${status}.` });
   }
 
   const order = await Order.findById(req.params.id);
   if (!order) return res.status(404).json({ message: 'Order not found.' });
-  if (order.paymentStatus !== 'Approved' && NEEDS_PAYMENT.includes(status)) {
-    return badRequest(res, 'Payment must be approved before this order can proceed.');
-  }
-  if (!MANAGERS.includes(role) && ['Served', 'Cancelled'].includes(order.status)) {
-    return badRequest(res, `This order is already ${order.status.toLowerCase()}.`);
+  if (WAITING_APPROVAL.includes(order.status) && !['Confirmed', 'Cancelled', 'Pending'].includes(status)) {
+    return badRequest(res, 'A waiter must approve this order first.');
   }
   if (role === 'driver') {
     if (order.serviceType !== 'delivery') return res.status(403).json({ message: 'This is not a delivery order.' });
     if (order.driver && String(order.driver) !== userId) return res.status(403).json({ message: 'Another driver has this order.' });
-    const from = status === 'Served' ? 'Out for Delivery' : 'Ready';
-    if (order.status !== from) return badRequest(res, `This order must be ${from} first.`);
     order.driver = userId;
   }
+  if (!isManager && !allowedFrom.includes(order.status)) {
+    return badRequest(res, `This order can't be marked ${status} yet.`);
+  }
 
+  const newlyApproved = WAITING_APPROVAL.includes(order.status) && status === 'Confirmed';
   order.status = status;
   await order.save();
   await order.populate('table');
 
   emitOrder(req, 'order_status_updated', order);
+  if (newlyApproved) emitToStaff(req, 'new_kitchen_order', order);
   if (status === 'Ready') {
     emitToStaff(req, 'food_ready', order);
     if (order.serviceType === 'dine-in') emitToStaff(req, 'dine_in_order_ready', order);

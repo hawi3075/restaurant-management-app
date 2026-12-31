@@ -36,7 +36,9 @@ const order = (as, extra = {}) => call('POST', '/api/orders', {
   as, body: { serviceType: 'dine-in', table: '5', orderItems: [{ menuItem: shiro._id, quantity: 2 }], ...extra },
 });
 const setStatus = (as, id, status) => call('PUT', `/api/orders/${id}/status`, { as, body: { status } });
-const approve = (as, id) => call('PUT', `/api/orders/${id}/payment-approval`, { as, body: { approved: true } });
+const approve = (as, id) => call('PUT', `/api/orders/${id}/approve`, { as });
+const collect = (as, id) => call('PUT', `/api/orders/${id}/collect-payment`, { as });
+const confirm = (as, id, body = {}) => call('PUT', `/api/orders/${id}/payment-approval`, { as, body });
 
 before(async () => {
   await mongoose.connect(TEST_DB);
@@ -73,7 +75,8 @@ test('private routes reject missing, fake and customer tokens', async () => {
     ['GET', '/api/orders/driver/active'], ['POST', '/api/menu'], ['PUT', `/api/menu/${shiro._id}`],
     ['DELETE', `/api/menu/${shiro._id}`], ['DELETE', `/api/users/${ids.waiter}`], ['PUT', `/api/users/${ids.customer}`],
     ['POST', '/api/staff'], ['POST', '/api/tables'], ['PUT', `/api/orders/${shiro._id}/status`],
-    ['PUT', `/api/orders/${shiro._id}/payment-approval`], ['DELETE', `/api/reviews/${shiro._id}`],
+    ['PUT', `/api/orders/${shiro._id}/payment-approval`], ['PUT', `/api/orders/${shiro._id}/approve`],
+    ['PUT', `/api/orders/${shiro._id}/collect-payment`], ['GET', '/api/admin/revenue'], ['GET', '/api/orders/waiter/audit'], ['DELETE', `/api/reviews/${shiro._id}`],
   ];
   for (const [method, path] of routes) {
     assert.equal((await call(method, path)).status, 401, `${method} ${path} without a token`);
@@ -121,7 +124,7 @@ test('Google sign-in needs a token Google confirms for this app', async () => {
 
 test('user lists never expose password or reset data', async () => {
   await User.updateOne({ _id: ids.customer }, { resetPasswordToken: 'leak-me', resetPasswordExpires: new Date() });
-  for (const path of ['/api/users', '/api/staff', '/api/orders/cashier/pending']) {
+  for (const path of ['/api/users', '/api/staff', '/api/orders/waiter/approvals']) {
     const body = JSON.stringify((await call('GET', path, { as: 'manager' })).data);
     assert.doesNotMatch(body, /leak-me|"password"|resetPassword/, path);
   }
@@ -204,24 +207,92 @@ test('customers see their own order history only', async () => {
   assert.equal((await call('GET', '/api/orders/user', { as: 'other' })).data.orders.length, 0);
 });
 
-test('dine-in: customer, cashier, kitchen, waiter', async () => {
+test('the full order: customer, waiter, chef, waiter, cashier', async () => {
   const { _id: id } = (await order('customer')).data.order;
   const inKitchen = async () => (await call('GET', '/api/orders/incoming', { as: 'kitchen' })).data.orders.some((o) => o._id === id);
+  const listed = async (as, path) => (await call('GET', path, { as })).data.orders.some((o) => o._id === id);
 
+  // Waits for a waiter; the chef can't see or start it, and nobody can pay yet
   assert.equal(await inKitchen(), false);
+  assert.equal(await listed('waiter', '/api/orders/waiter/approvals'), true);
   assert.equal((await setStatus('kitchen', id, 'Preparing')).status, 400);
-  assert.equal((await approve('kitchen', id)).status, 403);
-  assert.equal((await approve('cashier', id)).status, 200);
-  assert.equal((await approve('cashier', id)).status, 400);
+  assert.equal((await collect('waiter', id)).status, 400);
+  for (const role of ['kitchen', 'cashier', 'driver', 'customer']) assert.equal((await approve(role, id)).status, 403);
+
+  // Approving the food does not touch the money
+  const approved = await approve('waiter', id);
+  assert.deepEqual([approved.data.order.status, approved.data.order.paymentStatus], ['Confirmed', 'Pending']);
+  assert.equal((await approve('waiter', id)).status, 400);
   assert.equal(await inKitchen(), true);
+  assert.equal((await setStatus('waiter', id, 'Served')).status, 400);
+  assert.equal((await setStatus('waiter', id, 'Ready')).status, 403);
   assert.equal((await setStatus('kitchen', id, 'Cooking')).data.order.status, 'Preparing');
-  assert.equal((await setStatus('kitchen', id, 'Served')).status, 403);
   assert.equal((await setStatus('kitchen', id, 'Ready')).status, 200);
   assert.equal((await setStatus('waiter', id, 'Served')).data.order.status, 'Served');
-  assert.equal((await setStatus('manager', id, 'nonsense')).status, 400);
+
+  // The money: waiter first, then cashier
+  assert.equal((await confirm('cashier', id)).status, 400);
+  assert.equal(await listed('cashier', '/api/orders/cashier/pending'), false);
+  assert.equal((await collect('cashier', id)).status, 403);
+  assert.equal((await collect('waiter', id)).data.order.paymentStatus, 'Paid');
+  assert.equal((await collect('waiter', id)).status, 400);
+  assert.equal(await listed('cashier', '/api/orders/cashier/pending'), true);
+  assert.equal((await confirm('waiter', id)).status, 403);
+  assert.equal((await confirm('cashier', id)).data.order.paymentStatus, 'Approved');
+  assert.equal((await confirm('cashier', id)).status, 400);
 
   const receipt = (await call('GET', '/api/orders/cashier/ledger', { as: 'cashier' })).data.receipts.find((r) => r.orderId === id);
-  assert.deepEqual([receipt.amount, receipt.cashierName], [300, 'cashier']);
+  assert.deepEqual([receipt.amount, receipt.cashierName, receipt.waiterName], [300, 'cashier', 'waiter']);
+});
+
+test('a waiter cannot cancel an order after taking the money', async () => {
+  const { _id: id } = (await order('waiter')).data.order;
+  await collect('waiter', id);
+  assert.equal((await setStatus('waiter', id, 'Cancelled')).status, 403);
+  assert.equal((await call('PUT', `/api/orders/${id}/approve`, { as: 'waiter', body: { approved: false } })).status, 400);
+});
+
+test('a shortage is reported to the manager and only real money is revenue', async () => {
+  const page = async () => (await call('GET', '/api/admin/revenue', { as: 'manager' })).data;
+  const audit = async () => (await call('GET', '/api/orders/waiter/audit', { as: 'waiter' })).data.audit;
+  const [start, auditStart] = [await page(), await audit()];
+  const { _id: id } = (await order('waiter')).data.order;
+  await collect('waiter', id);
+  assert.equal((await page()).waiting, start.waiting + 300);
+
+  assert.equal((await confirm('cashier', id, { receivedAmount: 301 })).status, 400);
+  assert.equal((await confirm('cashier', id, { receivedAmount: 'x' })).status, 400);
+  assert.equal((await confirm('cashier', id, { receivedAmount: 200, note: '100 missing' })).data.reported, true);
+
+  const end = await page();
+  assert.deepEqual([end.total - start.total, end.today - start.today, end.missing - start.missing], [200, 200, 100]);
+  const report = end.reports.find((r) => r.order === id);
+  assert.deepEqual([report.expected, report.received, report.waiterName, report.note, report.status],
+    [300, 200, 'waiter', '100 missing', 'Open']);
+  assert.equal(end.waiters.find((w) => w.name === 'waiter').missing, 100);
+
+  const auditEnd = await audit();
+  assert.deepEqual([auditEnd.collected - auditStart.collected, auditEnd.missing - auditStart.missing], [300, 100]);
+
+  assert.equal((await call('GET', '/api/admin/reports/open-count', { as: 'manager' })).data.count, 1);
+  await call('PUT', `/api/admin/reports/${report._id}`, { as: 'manager', body: { status: 'Resolved' } });
+  assert.equal((await call('GET', '/api/admin/reports/open-count', { as: 'manager' })).data.count, 0);
+  assert.equal((await call('GET', '/api/admin/revenue', { as: 'cashier' })).status, 403);
+});
+
+test('food served but never paid for shows up for the manager', async () => {
+  const { _id: id } = (await order('waiter')).data.order;
+  const unpaid = async () => (await call('GET', '/api/admin/revenue', { as: 'manager' })).data.unpaid;
+  const start = await unpaid();
+  await setStatus('kitchen', id, 'Ready');
+  await setStatus('waiter', id, 'Served');
+  assert.equal(await unpaid(), start + 300);
+});
+
+test("the day starts at midnight in Ethiopia", () => {
+  const { startOfToday } = require('../utils/money');
+  assert.equal(startOfToday(Date.parse('2026-12-31T20:59:00Z')).toISOString(), '2026-12-30T21:00:00.000Z');
+  assert.equal(startOfToday(Date.parse('2026-12-31T21:01:00Z')).toISOString(), '2026-12-31T21:00:00.000Z');
 });
 
 test('delivery: only a driver can carry it, and it needs an address', async () => {
@@ -236,16 +307,19 @@ test('delivery: only a driver can carry it, and it needs an address', async () =
 });
 
 test("a waiter's own order goes straight to the kitchen", async () => {
-  const { data } = await order('waiter', { paymentStatus: 'Approved' });
+  const { data } = await order('waiter', { tableNumber: '5', customerName: 'Abel' });
   const { orders } = (await call('GET', '/api/orders/incoming', { as: 'kitchen' })).data;
   assert.ok(orders.some((o) => o._id === data.order._id));
-  assert.equal(data.order.customer, null);
+  assert.deepEqual([data.order.customer, data.order.customerName, data.order.paymentStatus], [null, 'Abel', 'Pending']);
 });
 
 test('cancelling works and removes the order from revenue', async () => {
   const revenue = async () => (await call('GET', '/api/admin/metrics', { as: 'manager' })).data.cashierRevenue;
   const start = await revenue();
-  const { _id: id } = (await order('waiter', { paymentStatus: 'Approved' })).data.order;
+  const { _id: id } = (await order('waiter')).data.order;
+  await collect('waiter', id);
+  assert.equal(await revenue(), start);
+  await confirm('cashier', id);
   assert.equal(await revenue(), start + 300);
   assert.equal((await setStatus('manager', id, 'Cancelled')).data.order.status, 'Cancelled');
   assert.equal(await revenue(), start);
@@ -304,11 +378,14 @@ test('live updates reach staff and the right customer only', async () => {
   assert.equal(await open('sample-jwt-token-xyz'), null);
   const [mine, other, kitchen] = await Promise.all([open(tokens.customer), open(tokens.other), open(tokens.kitchen)]);
   const { _id: id } = (await order('customer')).data.order;
-  await approve('cashier', id);
+  await approve('waiter', id);
   await setStatus('kitchen', id, 'Ready');
+  await setStatus('waiter', id, 'Served');
+  await collect('waiter', id);
   await new Promise((resolve) => setTimeout(resolve, 200));
   for (const socket of [mine, other, kitchen]) socket.close();
-  assert.deepEqual(mine.events, ['order_payment_updated', 'order_status_updated']);
+  assert.deepEqual(mine.events, ['order_status_updated', 'order_status_updated', 'order_status_updated', 'order_payment_updated']);
   assert.deepEqual(other.events, []);
   assert.ok(kitchen.events.includes('new_kitchen_order'));
+  assert.ok(kitchen.events.includes('food_ready')); // same staff channel the waiter listens on
 });

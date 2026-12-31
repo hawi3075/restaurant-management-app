@@ -24,8 +24,8 @@ async function verifyChapaTransaction(txRef) {
   return data;
 }
 
-// Confirms the payment with Chapa. A waiter or cashier still approves it
-// before the kitchen starts, the same as every other payment method.
+// Confirms the payment with Chapa. A waiter still approves the order, and the
+// cashier still confirms the money, the same as every other payment method.
 async function confirmPayment(req, res, txRef) {
   if (!getChapaSecret()) return res.status(503).json({ success: false, message: 'Chapa payments are not configured.' });
 

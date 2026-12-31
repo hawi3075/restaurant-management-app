@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StatusBar, RefreshControl, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StatusBar, RefreshControl, Alert, Modal, TextInput } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import io from 'socket.io-client';
 import { BACKEND_URL } from '../../api/backend';
 
 export default function CashierDashboardScreen({ navigation }) {
@@ -9,6 +10,9 @@ export default function CashierDashboardScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [profile, setProfile] = useState({ name: 'Cashier', email: '', phone: '' });
+  const [reportOrder, setReportOrder] = useState(null);
+  const [receivedInput, setReceivedInput] = useState('');
+  const [reportNote, setReportNote] = useState('');
   const [ledger, setLedger] = useState({ todayTotal: 0, todayCount: 0, receipts: [] });
 
   const fetchPending = useCallback(async () => {
@@ -37,39 +41,54 @@ export default function CashierDashboardScreen({ navigation }) {
     }
   }, []);
 
-  useEffect(() => { fetchPending(); }, [fetchPending]);
+  useEffect(() => {
+    fetchPending();
+    // A waiter handing over money appears here straight away
+    const socket = io(BACKEND_URL, {
+      auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
+    });
+    socket.on('order_payment_updated', fetchPending);
+    return () => socket.disconnect();
+  }, [fetchPending]);
 
-  const approvePayment = async (order, approved) => {
+  const confirmPayment = async (order, report) => {
     try {
-      const storedUser = await AsyncStorage.getItem('user');
-      const user = storedUser ? JSON.parse(storedUser) : null;
       const token = await AsyncStorage.getItem('token');
       const response = await fetch(`${BACKEND_URL}/api/orders/${order._id}/payment-approval`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          approved,
-          collectorId: user?.id,
-          approverId: user?.id,
-          waiterId: order.waiter?._id || order.waiter || null,
-          waiterName: order.waiter?.name || 'Waiter',
-          cashierName: user?.name || 'Cashier',
-          paymentReference: order.paymentReference || `${order.paymentMethod || 'manual'}-${order._id}`
-        })
+        body: JSON.stringify(report || {})
       });
-      if (response.ok) {
-        setOrders(current => current.filter(item => item._id !== order._id));
-        Alert.alert(
-          approved ? 'Payment accepted' : 'Payment rejected',
-          `ETB ${Number(order.totalAmount || 0).toFixed(2)} ${approved ? 'accepted and sent to the kitchen.' : 'was not accepted.'}`
-        );
-        fetchPending();
-      } else {
-        Alert.alert('Error', (await response.json()).message || 'Could not update this payment.');
-      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+
+      setReportOrder(null);
+      Alert.alert(
+        data.reported ? 'Reported to manager' : 'Payment accepted',
+        data.reported
+          ? 'The manager can now see the missing money.'
+          : `ETB ${Number(order.totalAmount || 0).toFixed(2)} added to today's revenue.`
+      );
     } catch (error) {
-      console.error('Payment approval error:', error);
+      Alert.alert('Error', error.message || 'Could not update this payment.');
+    } finally {
+      fetchPending();
     }
+  };
+
+  const openReport = (order) => {
+    setReceivedInput('');
+    setReportNote('');
+    setReportOrder(order);
+  };
+
+  const sendReport = () => {
+    const receivedAmount = Number(receivedInput);
+    if (!receivedInput.trim() || !(receivedAmount >= 0) || receivedAmount >= reportOrder.totalAmount) {
+      Alert.alert('Check the amount', `Enter the money you received. It must be less than ETB ${reportOrder.totalAmount}.`);
+      return;
+    }
+    confirmPayment(reportOrder, { receivedAmount, note: reportNote });
   };
 
   return (
@@ -134,23 +153,62 @@ export default function CashierDashboardScreen({ navigation }) {
               </View>
               <Text className="text-base font-black text-[#B8520B]">ETB {Number(order.totalAmount || 0).toFixed(2)}</Text>
             </View>
+            <Text className="text-xs text-gray-600 mb-3">
+              {(order.orderItems || []).map(item => `${item.quantity}x ${item.name}`).join(', ')}
+            </Text>
             <View className="flex-row items-center mb-4">
               <Ionicons name={order.paymentMethod === 'cash' ? 'cash-outline' : 'swap-horizontal-outline'} size={18} color="#757575" />
               <Text className="text-sm font-bold text-gray-700 ml-2">
-                {order.paymentMethod === 'cash' ? 'Cash collected from waiter' : 'Bank/transfer payment'}
+                {order.paymentMethod === 'cash' ? 'Cash' : 'Bank/transfer'} from {order.paymentCollectedBy?.name || 'online payment'}
               </Text>
             </View>
             <View className="flex-row gap-3">
-              <TouchableOpacity onPress={() => approvePayment(order, false)} className="flex-1 py-3 rounded-xl bg-red-50 border border-red-200 items-center">
-                <Text className="text-sm font-black text-red-600">Reject</Text>
+              <TouchableOpacity onPress={() => openReport(order)} className="flex-1 py-3 rounded-xl bg-red-50 border border-red-200 items-center">
+                <Text className="text-sm font-black text-red-600">Report Missing</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => approvePayment(order, true)} className="flex-1 py-3 rounded-xl bg-green-600 items-center">
-                <Text className="text-sm font-black text-white">Approve & Send to Chef</Text>
+              <TouchableOpacity onPress={() => confirmPayment(order)} className="flex-1 py-3 rounded-xl bg-green-600 items-center">
+                <Text className="text-sm font-black text-white">Accept Money</Text>
               </TouchableOpacity>
             </View>
           </View>
         ))}
       </ScrollView>
+
+      {/* Report missing money to the manager */}
+      <Modal visible={Boolean(reportOrder)} transparent={true} animationType="fade" onRequestClose={() => setReportOrder(null)}>
+        <View className="flex-1 bg-black/50 justify-center items-center px-5">
+          <View className="bg-white rounded-2xl p-5 w-full max-w-[400px] border border-[#EAE3DE]">
+            <Text className="text-lg font-black text-[#1F130D]">Report Missing Money</Text>
+            <Text className="text-xs text-gray-500 mt-1 mb-4">
+              {reportOrder?.paymentCollectedBy?.name || 'The waiter'} should hand over ETB {Number(reportOrder?.totalAmount || 0).toFixed(2)}. This is sent to the manager.
+            </Text>
+            <TextInput
+              value={receivedInput}
+              onChangeText={setReceivedInput}
+              placeholder="Money you received (ETB)"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
+              className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-xl px-3 py-2.5 text-sm mb-3"
+            />
+            <TextInput
+              value={reportNote}
+              onChangeText={setReportNote}
+              placeholder="Message to the manager"
+              placeholderTextColor="#9CA3AF"
+              multiline
+              className="bg-[#F8F9FC] border border-[#EAE3DE] rounded-xl px-3 py-2.5 text-sm mb-4 h-20"
+            />
+            <View className="flex-row gap-3">
+              <TouchableOpacity onPress={() => setReportOrder(null)} className="flex-1 py-3 rounded-xl bg-gray-100 items-center">
+                <Text className="text-sm font-bold text-gray-700">Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={sendReport} className="flex-1 py-3 rounded-xl bg-[#B8520B] items-center">
+                <Text className="text-sm font-black text-white">Send Report</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

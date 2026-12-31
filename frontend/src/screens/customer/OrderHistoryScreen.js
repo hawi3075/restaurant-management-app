@@ -5,6 +5,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io } from 'socket.io-client';
 import { BACKEND_URL, resolveImage } from '../../api/backend';
 
+// What the customer reads for each step of their order
+const STATUS_LABELS = {
+  Pending: 'Waiting for waiter approval',
+  AwaitingPaymentApproval: 'Waiting for waiter approval',
+  Confirmed: 'Ordered successfully',
+  Preparing: 'Being prepared',
+};
+
 export default function OrderHistoryScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState('active'); // 'active' or 'history'
   const [isLoading, setIsLoading] = useState(true);
@@ -230,6 +238,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
 
               const totalVal = Number(order.totalAmount ?? (typeof order.total === 'string' ? order.total.replace('$', '').replace('ETB', '').trim() : order.total) ?? 0);
               const orderStatus = order.status || 'Pending';
+              const isWaiting = ['Preparing', 'Pending', 'AwaitingPaymentApproval'].includes(orderStatus);
 
               return (
                 <View key={uniqueKey} className="bg-white rounded-2xl border border-[#EAE3DE] p-4 mb-3 shadow-xs">
@@ -238,9 +247,9 @@ export default function OrderHistoryScreen({ route, navigation }) {
                       <Text className="text-xs font-black text-[#1F130D]">{orderIdDisplay}</Text>
                       <Text className="text-[9px] text-gray-400">{orderDate}</Text>
                     </View>
-                    <View className={`px-2.5 py-1 rounded-full ${orderStatus === 'Preparing' || orderStatus === 'Pending' ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : 'bg-green-50 border border-green-200'}`}>
-                      <Text className={`text-[9px] font-bold ${orderStatus === 'Preparing' || orderStatus === 'Pending' ? 'text-[#B8520B]' : 'text-green-600'}`}>
-                        {orderStatus}
+                    <View className={`px-2.5 py-1 rounded-full ${isWaiting ? 'bg-[#FEF7F3] border border-[#B8520B]/30' : 'bg-green-50 border border-green-200'}`}>
+                      <Text className={`text-[9px] font-bold ${isWaiting ? 'text-[#B8520B]' : 'text-green-600'}`}>
+                        {STATUS_LABELS[orderStatus] || orderStatus}
                       </Text>
                     </View>
                   </View>
