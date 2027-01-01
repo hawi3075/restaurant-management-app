@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, Modal, ActivityIndicator, Alert, Image } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert, Image } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -362,7 +363,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
         </View>
 
         {/* Profile Content */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-24">
           
           {/* User Info Card */}
           <View className="bg-white rounded-3xl p-5 border border-[#EAE3DE] items-center mb-5 shadow-xs">
@@ -485,7 +486,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
         {/* Edit Profile Modal */}
         <Modal visible={editModalVisible} animationType="slide" transparent={true}>
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6">
+            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 max-h-full">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-base font-black text-[#1F130D]">Edit Profile</Text>
                 <TouchableOpacity onPress={() => setEditModalVisible(false)}>
@@ -508,7 +509,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
         {/* Delivery Address Modal */}
         <Modal visible={addressModalVisible} animationType="slide" transparent={true}>
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6">
+            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 max-h-full">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-base font-black text-[#1F130D]">Delivery Address</Text>
                 <TouchableOpacity onPress={() => setAddressModalVisible(false)}>
@@ -548,7 +549,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 {isLoadingReviews ? (
                   <View className="py-10 items-center justify-center">
                     <ActivityIndicator size="small" color="#B8520B" />
@@ -599,7 +600,7 @@ export default function CustomerProfileScreen({ route, navigation }) {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-xs font-bold text-[#1F130D] mb-1">Write your support message</Text>
                 <Text className="text-[11px] text-gray-500 mb-3">Describe your issue below. Your message will be routed directly to the manager support page.</Text>
                 

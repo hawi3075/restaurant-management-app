@@ -399,7 +399,7 @@ export default function CheckoutScreen({ route, navigation }) {
         </View>
 
         {/* Form Content */}
-        <ScrollView ref={scrollViewRef} showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-32">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={scrollViewRef} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-32">
           
           {errors.order ? <Text className="text-xs text-red-500 font-bold mb-4">{errors.order}</Text> : null}
 

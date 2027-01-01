@@ -72,7 +72,7 @@ router.post('/chapa/initiate', requireAuth, async (req, res) => {
       tx_ref: txRef,
       callback_url: buildCallbackUrl(req),
       return_url: buildReturnUrl(req, txRef),
-      customization: { title: 'Order Payment', description: 'Lhem Caffe and Restaurant order' },
+      customization: { title: 'Order Payment', description: 'Lehem Caffe and Restaurant order' },
     }),
   });
 

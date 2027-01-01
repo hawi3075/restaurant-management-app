@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import AppDialog from './src/components/AppDialog';
+import { PhoneFrame, PhoneProvider } from './src/components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 
 // Auth
@@ -143,7 +144,7 @@ function AppNavigator() {
           <Ionicons name="briefcase" size={32} color="#B8520B" />
         </View>
         <Text style={{ fontSize: 20, fontWeight: '900', color: '#1F130D', marginBottom: 8 }}>Admin access is website-only</Text>
-        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 18 }}>Open the Lhem Administration website in your browser.</Text>
+        <Text style={{ fontSize: 14, color: '#757575', textAlign: 'center', marginBottom: 18 }}>Open the Lehem Administration website in your browser.</Text>
         {Platform.OS === 'web' && <Text style={{ fontSize: 12, color: '#B8520B', marginBottom: 32 }}>http://localhost:5173</Text>}
         <TouchableOpacity 
           onPress={logout}
@@ -251,11 +252,15 @@ function AppNavigator() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'Lhem Caffe and Restaurant' }}>
-        <AppNavigator />
-      </NavigationContainer>
-      <AppDialog />
-    </AuthProvider>
+    <PhoneProvider>
+      <AuthProvider>
+        <PhoneFrame>
+          <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'Lehem Caffe and Restaurant' }}>
+            <AppNavigator />
+          </NavigationContainer>
+        </PhoneFrame>
+        <AppDialog />
+      </AuthProvider>
+    </PhoneProvider>
   );
 }

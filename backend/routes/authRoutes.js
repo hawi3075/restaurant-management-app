@@ -126,8 +126,8 @@ router.post('/forgot-password', async (req, res) => {
   try {
     await sendEmail({
       email: user.email,
-      subject: 'Password Reset Instructions - Lhem Caffe and Restaurant',
-      message: `Hello,\n\nYou requested a password reset for your Lhem Caffe and Restaurant account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app. It expires in one hour.`,
+      subject: 'Password Reset Instructions - Lehem Caffe and Restaurant',
+      message: `Hello,\n\nYou requested a password reset for your Lehem Caffe and Restaurant account. Your reset token is:\n\n${token}\n\nCopy and paste this into your app. It expires in one hour.`,
     });
   } catch (error) {
     console.error('Forgot Password Email Error:', error.message);

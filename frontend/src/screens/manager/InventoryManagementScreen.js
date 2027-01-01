@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal, Alert, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Alert, Platform } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../../api/backend';
@@ -231,7 +232,7 @@ export default function InventoryManagementScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl overflow-hidden border-x border-[#EAE3DE]">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-12 px-5 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-12 px-5 pb-24">
           {/* Header */}
           <View className="flex-row justify-between items-center mb-4">
             <View className="flex-row items-center">
@@ -359,7 +360,7 @@ export default function InventoryManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={addModalVisible} onRequestClose={() => setAddModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-gray-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-[#1F130D] mb-1">Add Inventory Item</Text>
                 <Text className="text-xs text-gray-500 mb-4">Add new stock to your inventory database.</Text>
 
@@ -479,7 +480,7 @@ export default function InventoryManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={editModalVisible} onRequestClose={() => setEditModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-gray-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-[#1F130D] mb-1">Edit Inventory Item</Text>
                 <Text className="text-xs text-gray-500 mb-4">Update stock information in the database.</Text>
 

@@ -68,7 +68,7 @@ export default function ManagerDashboardScreen({ navigation }) {
       <View className="w-full max-w-[960px] flex-1 bg-white relative shadow-2xl overflow-hidden border-x border-slate-200">
         <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-8 pb-24 px-5 md:px-10">
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-8 pb-24 px-5 md:px-10">
           
           <View className="flex-row justify-between items-center mb-7">
             <View className="flex-1 pr-3">

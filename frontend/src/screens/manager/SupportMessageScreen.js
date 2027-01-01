@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Modal, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, ActivityIndicator, Alert, Platform } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../../api/backend';
@@ -124,7 +125,7 @@ export default function ManagerSupportScreen({ navigation }) {
         </View>
 
         {/* Tickets List Content */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-24">
           <Text className="text-xs font-bold text-slate-400 uppercase mb-3 ml-1 tracking-wider">
             Customer Inquiries ({tickets.length})
           </Text>
@@ -200,7 +201,7 @@ export default function ManagerSupportScreen({ navigation }) {
               </View>
 
               {selectedTicket && (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                   {/* Customer info card */}
                   <View className="bg-orange-50 p-3.5 rounded-2xl border border-orange-200 mb-4">
                     <Text className="text-[10px] font-bold text-orange-600 uppercase mb-1">Customer Details</Text>

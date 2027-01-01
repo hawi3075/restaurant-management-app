@@ -226,7 +226,7 @@ export default function CustomerLandingScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 relative shadow-2xl">
         <StatusBar barStyle="light-content" backgroundColor="#1F130D" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pb-24">
 
           {/* ══ HERO ══════════════════════════════════════════════════════ */}
           <View className="bg-[#1F130D] px-5 pt-12 pb-8 relative overflow-hidden">
@@ -239,7 +239,7 @@ export default function CustomerLandingScreen({ navigation }) {
                 <Text className="text-[10px] font-black text-[#B8520B] uppercase tracking-widest">
                   Welcome to
                 </Text>
-                <Text className="text-xl font-black text-white">Lhem Caffe and Restaurant 🍽️</Text>
+                <Text className="text-xl font-black text-white">Lehem Caffe and Restaurant 🍽️</Text>
               </View>
 
               <LanguageButton dark />

@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  Modal,
-  StatusBar,
-  Alert,
-} from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StatusBar, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import FoodImage from '../../components/FoodImage';
 import * as ImagePicker from 'expo-image-picker';
@@ -306,7 +298,7 @@ export default function MenuManagementScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl border-x border-[#EAE3DE]">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-12 px-5 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-12 px-5 pb-24">
 
           <View className="mb-4">
             <View className="flex-row items-center mb-3">
@@ -526,7 +518,7 @@ export default function MenuManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={editModalVisible} onRequestClose={() => setEditModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-gray-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-[#1F130D] mb-1">Edit Menu Dish</Text>
                 <Text className="text-xs text-gray-500 mb-4">Update dish details on the live database.</Text>
 
@@ -630,7 +622,7 @@ export default function MenuManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={addModalVisible} onRequestClose={() => setAddModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-gray-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-[#1F130D] mb-1">Add New Menu Dish</Text>
                 <Text className="text-xs text-gray-500 mb-4">Sync item directly to your live backend.</Text>
 

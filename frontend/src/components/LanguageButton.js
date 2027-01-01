@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Text as PlainText, TouchableOpacity, View } from 'react-native';
+import { Text as PlainText, TouchableOpacity, View } from 'react-native';
+import { Modal } from './PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import { LANGUAGES, Text, setLanguage, useLanguage } from '../i18n';
 

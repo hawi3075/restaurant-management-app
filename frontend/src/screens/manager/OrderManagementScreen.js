@@ -88,7 +88,7 @@ export default function OrderManagementScreen({ navigation }) {
         </View>
 
         {/* Content list */}
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 p-5">
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="p-5">
           {/* Top Summary Banner */}
           {!loading && orders.length > 0 && (
             <View className="mb-5 flex-row space-x-3">

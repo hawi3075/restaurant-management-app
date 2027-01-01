@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { View, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert } from 'react-native';
+import { useHeaderSpace } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +15,7 @@ import AuthTabs from '../../components/AuthTabs';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
+  const headerSpace = useHeaderSpace(24);
   const authContext = useContext(AuthContext);
   const navigation = useNavigation();
   // Safely fallback to a no-op function if context is not yet mounted to prevent type errors
@@ -215,7 +217,7 @@ export default function LoginScreen() {
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
         {/* Back Button Header */}
-        <View className="px-6 pt-6 pb-2 z-10 flex-row justify-between items-center">
+        <View style={{ paddingTop: headerSpace }} className="px-6 pb-2 z-10 flex-row justify-between items-center">
           <TouchableOpacity 
             onPress={() => {
               setSuccessMessage('');
@@ -240,7 +242,7 @@ export default function LoginScreen() {
           <LanguageButton />
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-4 px-6 pb-12">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-4 px-6 pb-12">
           {/* Header Title */}
           <View className="items-center mb-6">
             <View className="w-12 h-12 bg-[#FEF7F3] rounded-2xl border border-[#B8520B]/30 items-center justify-center mb-3 shadow-xs">
@@ -254,7 +256,7 @@ export default function LoginScreen() {
                 ? (forgotStep === 'email' 
                     ? 'Enter your email address and we will send you instructions.' 
                     : 'Enter the reset token from your email and your new password.')
-                : 'Sign in to your Lhem account'}
+                : 'Sign in to your Lehem account'}
             </Text>
           </View>
 
