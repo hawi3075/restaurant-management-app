@@ -9,7 +9,7 @@ import {
   Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell, Wallet, QrCode, Printer
 } from 'lucide-react';
 
-const API = (import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://restaurant-management-app-wqmp.onrender.com')).replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://api.dikobldg.com')).replace(/\/$/, '');
 
 const translations = {
   English: { Tables:'Tables', Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Revenue:'Revenue', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
