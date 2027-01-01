@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { View, TouchableOpacity, ScrollView, StatusBar, Alert, Linking, Modal, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -13,6 +14,7 @@ import { CITY, mapUrl } from '../../utils/maps';
 export default function CheckoutScreen({ route, navigation }) {
   const isLoggedIn = route?.params?.isLoggedIn ?? true;
   const scrollViewRef = useRef(null);
+  const insets = useSafeAreaInsets();
 
   const [serviceType, setServiceType] = useState('dine-in'); // Default to dine-in first
 
@@ -399,7 +401,15 @@ export default function CheckoutScreen({ route, navigation }) {
         </View>
 
         {/* Form Content */}
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={scrollViewRef} showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-32">
+        <ScrollView
+          ref={scrollViewRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 32 }}
+          contentContainerClassName="px-5 pt-4 pb-32"
+        >
           
           {errors.order ? <Text className="text-xs text-red-500 font-bold mb-4">{errors.order}</Text> : null}
 

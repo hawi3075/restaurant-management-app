@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "com.lehemcafe.app",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#FFFFFF"
