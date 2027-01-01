@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   LayoutDashboard, ReceiptText, Users, ShieldCheck, UtensilsCrossed,
   Package, MessageSquareText, Star, Crown, LogOut, Menu, RefreshCw,
   Search, Plus, Trash2, CheckCircle2, XCircle, Eye, EyeOff, Moon, Sun,
   ArrowLeft, X,
-  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell, Wallet
+  Languages, UserRound, Grid2X2, List, Edit3, Info, Camera, Bell, Wallet, QrCode, Printer
 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000' : 'https://restaurant-management-app-wqmp.onrender.com')).replace(/\/$/, '');
 
 const translations = {
-  English: { Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Revenue:'Revenue', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
-  Amharic: { Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', Revenue:'ገቢ', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
-  'Afaan Oromo': { Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', Revenue:'Galii', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
+  English: { Tables:'Tables', Dashboard:'Dashboard', Orders:'Orders', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Super Admin':'Super Admin', 'Live operations':'Live operations', 'Sign out':'Sign out', 'Save changes':'Save changes', 'Profile updated successfully':'Profile updated successfully', 'Operations overview':'Operations overview', 'A live summary of today’s restaurant activity.':'A live summary of today’s restaurant activity.', Orders:'Orders', Revenue:'Revenue', Customers:'Customers', Staff:'Staff', Menu:'Menu', Inventory:'Inventory', Support:'Support', Reviews:'Reviews', 'Create and manage restaurant staff accounts.':'Create and manage restaurant staff accounts.' },
+  Amharic: { Tables:'ጠረጴዛዎች', Dashboard:'ዳሽቦርድ', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', 'Super Admin':'ከፍተኛ አስተዳዳሪ', 'Live operations':'ቀጥታ እንቅስቃሴ', 'Sign out':'ውጣ', 'Save changes':'ለውጦችን አስቀምጥ', 'Profile updated successfully':'መገለጫው በተሳካ ሁኔታ ተዘምኗል', 'Operations overview':'የአሠራር አጠቃላይ እይታ', 'A live summary of today’s restaurant activity.':'የዛሬው የምግብ ቤት እንቅስቃሴ አጠቃላይ እይታ።', Orders:'ትዕዛዞች', Customers:'ደንበኞች', Staff:'ሰራተኞች', Menu:'ምናሌ', Inventory:'ክምችት', Support:'ድጋፍ', Reviews:'ግምገማዎች', Revenue:'ገቢ', 'Create and manage restaurant staff accounts.':'የምግብ ቤት ሰራተኞችን ይፍጠሩ እና ያስተዳድሩ።' },
+  'Afaan Oromo': { Tables:'Minjaalota', Dashboard:'Daashboordii', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', 'Super Admin':'Bulchiinsa Olaanaa', 'Live operations':'Hojii kallattiin', 'Sign out':"Ba'i", 'Save changes':"Jijjiirama olkaa'i", 'Profile updated successfully':'Profaayiiliin milkaa’inaan haaromfame', 'Operations overview':'Ilaalcha hojii waliigalaa', 'A live summary of today’s restaurant activity.':'Ilaalcha hojii mana nyaataa har’aa kallattiin.', Orders:'Ajajawwan', Customers:'Maamiltoota', Staff:'Hojjettoota', Menu:'Baafata', Inventory:'Qabeenya', Support:'Gargaarsa', Reviews:'Yaada', Revenue:'Galii', 'Create and manage restaurant staff accounts.':'Akkaawuntii hojjettoota mana nyaataa uumaa fi bulchaa.' }
 };
 
 function t(language, text) { return translations[language]?.[text] || text; }
@@ -163,6 +164,33 @@ function useOpenReports() {
   return count;
 }
 
+function beep() {
+  try {
+    const audio = new AudioContext();
+    [0, .3].forEach(start => {
+      const tone = audio.createOscillator(); const volume = audio.createGain();
+      tone.frequency.value = 880; volume.gain.value = .25;
+      tone.connect(volume).connect(audio.destination);
+      tone.start(audio.currentTime + start); tone.stop(audio.currentTime + start + .18);
+    });
+    setTimeout(() => audio.close(), 1000);
+  } catch { /* The message on the screen is still there */ }
+}
+
+// Tables that called a waiter and got no answer for 3 minutes. Beeps until someone answers.
+function LateCalls() {
+  const [calls, setCalls] = useState([]);
+  const load = () => api('/api/calls').then(data => { const late = data.calls.filter(call => call.late); if (late.length) beep(); setCalls(late); }).catch(() => {});
+  useEffect(() => { load(); const timer = setInterval(load, 10000); return () => clearInterval(timer); }, []);
+  const accept = async call => {
+    if (!await askFirst(`Will you take care of Table ${call.tableNumber}? The customer will see that you are coming.`)) return;
+    await api(`/api/calls/${call.id}/accept`, { method: 'PUT' }).then(() => notify(`Table ${call.tableNumber} was told that you are coming`)).catch(() => {});
+    load();
+  };
+  if (!calls.length) return null;
+  return <div className="late-calls" role="alert">{calls.map(call => <div key={call.id}><Bell size={20} /><p><strong>Table {call.tableNumber} is waiting for a waiter</strong><span>No waiter answered for {Math.floor(call.waitingSeconds / 60)} minutes.</span></p><button className="primary-button compact" onClick={() => accept(call)}>I will handle it</button></div>)}</div>;
+}
+
 function Shell({ children }) {
   const session = getSession();
   const navigate = useNavigate();
@@ -182,7 +210,7 @@ function Shell({ children }) {
       ['Dashboard', '/dashboard', LayoutDashboard], ['Orders', '/orders', ReceiptText],
       ['Revenue', '/revenue', Wallet],
       ['Customers', '/users', Users], ['Staff', '/staff', ShieldCheck],
-      ['Menu', '/menu', UtensilsCrossed], ['Inventory', '/inventory', Package],
+      ['Tables', '/tables', QrCode], ['Menu', '/menu', UtensilsCrossed], ['Inventory', '/inventory', Package],
       ['Support', '/support', MessageSquareText], ['Reviews', '/reviews', Star]
     ];
     if (session?.user?.role === 'superadmin') base.push(['Super Admin', '/super-admin', Crown]);
@@ -221,6 +249,7 @@ function Shell({ children }) {
           <button className="top-profile-button" onClick={() => setProfileOpen(true)}><span className="avatar small-avatar">{profile?.image ? <img src={profile.image} alt="" /> : ''}{profile?.name?.[0] || 'A'}</span><span>{profile?.name || 'Admin'}</span></button>
         </div>
       </header>
+      <LateCalls />
       <div className="content">{children}</div>
     </main>
     <Modal open={profileOpen} title="My profile" subtitle="Update your account information." onClose={() => setProfileOpen(false)}><form className="profile-form" onSubmit={saveProfile}><div className="profile-photo"><div className="profile-avatar">{profile?.image ? <img src={profile.image} alt="Profile" /> : profile?.name?.[0] || 'A'}<label className="profile-camera" title="Change image"><Camera size={14} /><input type="file" accept="image/*" onChange={handleProfileImage} /></label></div></div><div className="form-grid"><label>Full name<input value={profile?.name || ''} onChange={e => setProfile({...profile, name:e.target.value})} /></label><label>Email address<input type="email" value={profile?.email || ''} onChange={e => setProfile({...profile, email:e.target.value})} /></label><label>Phone number<input value={profile?.phone || ''} onChange={e => setProfile({...profile, phone:e.target.value})} /></label><label>Role<input value={profile?.role || ''} disabled /></label></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setProfileOpen(false)}>Cancel</button><button className="primary-button compact">{t(language, 'Save changes')}</button></div></form></Modal>
@@ -400,6 +429,91 @@ function RevenuePage() {
   </Page>;
 }
 
+// --- TABLES: every table has its own QR code, which opens the website and calls a waiter ---
+const CUSTOMER_SITE = import.meta.env.VITE_CUSTOMER_URL || '';
+
+// "lehem.com/menu" becomes "https://lehem.com". Returns '' when it is not a web address.
+const siteAddress = value => {
+  const typed = value.trim();
+  if (!typed) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(typed) ? typed : `https://${typed}`);
+    return url.hostname.includes('.') || url.hostname === 'localhost' ? url.origin : '';
+  } catch { return ''; }
+};
+
+function TableCode({ site, table, size }) {
+  return <QRCodeSVG value={`${site}/?table=${table.tableNumber}&code=${table.code}`} size={size} level="Q" marginSize={4} title={`QR code for table ${table.tableNumber}`} />;
+}
+
+function TablesPage() {
+  const [tables, setTables] = useState([]); const [loading, setLoading] = useState(true);
+  const [site, setSite] = useState(() => localStorage.getItem('mead_customer_site') || siteAddress(CUSTOMER_SITE)); const [typed, setTyped] = useState(site);
+  const [addOpen, setAddOpen] = useState(false); const [busy, setBusy] = useState(false); const [form, setForm] = useState({ from: '', to: '', capacity: '4' });
+  const [confirm, setConfirm] = useState(null); const [printing, setPrinting] = useState(null);
+  const load = () => { setLoading(true); api('/api/tables/codes').then(data => setTables(data.tables || [])).catch(() => notify('Could not load the tables. Please refresh.', 'error')).finally(() => setLoading(false)); };
+  useEffect(load, []);
+  useEffect(() => {
+    if (!printing) return undefined;
+    const done = () => setPrinting(null);
+    window.addEventListener('afterprint', done);
+    const timer = setTimeout(() => window.print(), 100);
+    return () => { clearTimeout(timer); window.removeEventListener('afterprint', done); };
+  }, [printing]);
+
+  const saveSite = event => {
+    event.preventDefault();
+    const address = siteAddress(typed);
+    if (!address) return notify('Please enter a correct website address', 'error');
+    localStorage.setItem('mead_customer_site', address);
+    setSite(address); setTyped(address);
+    return notify('Website address saved');
+  };
+  const openAdd = () => { const next = String(Math.max(0, ...tables.map(table => table.tableNumber)) + 1); setForm({ from: next, to: next, capacity: '4' }); setAddOpen(true); };
+  const add = async event => {
+    event.preventDefault();
+    const from = Number(form.from); const to = Number(form.to);
+    if (to < from) return notify('The last table must not be smaller than the first', 'error');
+    if (to - from >= 100) return notify('Please add at most 100 tables at once', 'error');
+    const existing = new Set(tables.map(table => table.tableNumber));
+    const numbers = Array.from({ length: to - from + 1 }, (_, index) => from + index).filter(number => !existing.has(number));
+    if (!numbers.length) return notify('These tables already exist', 'error');
+    setBusy(true);
+    try {
+      for (const tableNumber of numbers) await api('/api/tables', { method: 'POST', body: JSON.stringify({ tableNumber, capacity: Number(form.capacity) }) });
+      setAddOpen(false);
+      notify(numbers.length === 1 ? `Table ${numbers[0]} added` : `${numbers.length} tables added`);
+    } catch { /* api() has already shown the reason */ }
+    setBusy(false);
+    return load();
+  };
+  const remove = async () => { await api(`/api/tables/${confirm._id}`, { method: 'DELETE' }); setConfirm(null); notify('Table deleted successfully'); load(); };
+
+  return <Page title="Tables" subtitle="Print a QR code for each table. Customers scan it to call a waiter." action={<div className="page-actions">{site && tables.length > 0 && <button className="primary-button compact" onClick={() => setPrinting(tables)}><Printer size={16} /> Print all</button>}<button className="primary-button compact" onClick={openAdd}><Plus size={16} /> Add tables</button><button className="icon-button" onClick={load} aria-label="Refresh"><RefreshCw size={18} /></button></div>}>
+    <div className="tables-screen">
+      <form className="site-form" onSubmit={saveSite}><label>Customer website address<input value={typed} onChange={e => setTyped(e.target.value)} placeholder="https://your-website.com" /></label><button className="primary-button compact">Save</button><p>{site ? <>The codes open <b>{site}</b>. If this address changes, print the codes again.</> : 'Enter the address customers use to open the website. The QR codes appear after you save it.'}</p></form>
+      {loading ? <Loading /> : tables.length ? <div className="qr-grid">{tables.map(table => <article className="qr-card" key={table._id}>
+        {site ? <TableCode site={site} table={table} size={150} /> : <div className="qr-missing"><QrCode size={40} /></div>}
+        <h3>Table {table.tableNumber}</h3><span>{table.capacity} seats</span>
+        <footer><button onClick={() => setPrinting([table])} disabled={!site}><Printer size={15} /> Print</button><button onClick={() => setConfirm({ _id: table._id, name: `Table ${table.tableNumber}` })} aria-label={`Delete table ${table.tableNumber}`}><Trash2 size={15} /></button></footer>
+      </article>)}</div> : <div className="empty">No tables yet. Press "Add tables" to start.</div>}
+    </div>
+    {printing && <div className="qr-print">{printing.map(table => <section key={table._id}>
+      <img src="/logo.png" alt="" /><strong>Lehem Caffe and Restaurant</strong><strong>ልሄም ካፈና ሬስቶራንት</strong>
+      <TableCode site={site} table={table} size={230} />
+      <h2>Table {table.tableNumber}</h2>
+      <p>Scan to call the waiter</p><p>አስተናጋጁን ለመጥራት ስካን ያድርጉ</p><p>Keessummeessaa waamuuf iskaan godhaa</p>
+    </section>)}</div>}
+    <Modal open={addOpen} title="Add tables" subtitle="Add one table, or many at once." onClose={() => setAddOpen(false)}><form className="profile-form form-grid" onSubmit={add}>
+      <label>First table number<input required type="number" min="1" max="9999" value={form.from} onChange={e => setForm({ ...form, from: e.target.value })} /></label>
+      <label>Last table number<input required type="number" min="1" max="9999" value={form.to} onChange={e => setForm({ ...form, to: e.target.value })} /></label>
+      <label>Seats at each table<input required type="number" min="1" max="100" value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })} /></label>
+      <button className="primary-button" disabled={busy}>{busy ? 'Adding...' : 'Add'}</button>
+    </form></Modal>
+    <ConfirmModal confirm={confirm} onCancel={() => setConfirm(null)} onConfirm={remove} />
+  </Page>;
+}
+
 function SupportPage() {
   const [tickets,setTickets]=useState([]); const [loading,setLoading]=useState(true); const [reply,setReply]=useState({});
   const load=()=>{setLoading(true);api('/api/support').then(data=>setTickets(data.tickets||data.messages||[])).catch(()=>setTickets([])).finally(()=>setLoading(false));};useEffect(load,[]);
@@ -437,6 +551,7 @@ export default function App() {
     <Route path="/revenue" element={<Protected><RevenuePage /></Protected>} />
     <Route path="/users" element={<Protected><UsersPage /></Protected>} />
     <Route path="/staff" element={<Protected><StaffPage /></Protected>} />
+    <Route path="/tables" element={<Protected><TablesPage /></Protected>} />
     <Route path="/menu" element={<Protected><MenuPage /></Protected>} />
     <Route path="/inventory" element={<Protected><InventoryPage /></Protected>} />
     <Route path="/support" element={<Protected><SupportPage /></Protected>} />

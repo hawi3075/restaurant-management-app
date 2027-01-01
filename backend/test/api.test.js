@@ -14,6 +14,7 @@ const User = require('../models/User');
 const MenuItem = require('../models/MenuItem');
 const Order = require('../models/Order');
 const Table = require('../models/Table');
+const WaiterCall = require('../models/WaiterCall');
 
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const tokens = {};
@@ -449,6 +450,50 @@ test('reviews and support messages are tied to the signed-in user', async () => 
 test('managers can add tables', async () => {
   assert.equal((await call('POST', '/api/tables', { as: 'manager', body: { tableNumber: 6, capacity: 2 } })).status, 201);
   assert.equal((await call('POST', '/api/tables', { as: 'manager', body: { tableNumber: 6, capacity: 2 } })).status, 409);
+});
+
+test('scanning a table calls a waiter, and the admin after 3 minutes', async () => {
+  // The secret code is only for managers
+  assert.equal((await call('GET', '/api/tables/codes', { as: 'waiter' })).status, 403);
+  assert.equal((await call('GET', '/api/tables')).data.tables[0].code, undefined);
+  const table = (await call('GET', '/api/tables/codes', { as: 'manager' })).data.tables.find((t) => t.tableNumber === 5);
+  assert.equal((await call('GET', '/api/tables/codes', { as: 'manager' })).data.tables.find((t) => t.tableNumber === 5).code, table.code);
+  const scan = { table: '5', code: table.code };
+  const waiting = async (as) => (await call('GET', '/api/calls', { as })).data.calls;
+
+  for (const body of [{ table: '5' }, { table: '5', code: 'wrong' }, { table: '5', code: { $ne: null } }, { table: '6', code: table.code }]) {
+    assert.equal((await call('POST', '/api/calls', { body })).status, 404);
+  }
+  // Several phones at one table make one call
+  const scans = await Promise.all([1, 2, 3].map(() => call('POST', '/api/calls', { body: scan })));
+  const { id } = scans[0].data.call;
+  assert.ok(scans.every((s) => s.data.call.id === id));
+  assert.equal((await call('GET', '/api/calls')).status, 401);
+  assert.equal((await call('GET', '/api/calls', { as: 'customer' })).status, 403);
+  assert.deepEqual((await waiting('waiter')).map((c) => [c.tableNumber, c.late]), [[5, false]]);
+
+  await WaiterCall.collection.updateOne({ tableNumber: 5 }, { $set: { createdAt: new Date(Date.now() - 179000) } });
+  assert.equal((await waiting('manager'))[0].late, false);
+  await WaiterCall.collection.updateOne({ tableNumber: 5 }, { $set: { createdAt: new Date(Date.now() - 180000) } });
+  assert.equal((await waiting('manager'))[0].late, true);
+
+  // Only the first person gets the table, and the customer sees who
+  assert.equal((await call('PUT', `/api/calls/${id}/accept`, { as: 'customer' })).status, 403);
+  const answers = await Promise.all(['waiter', 'manager'].map((as) => call('PUT', `/api/calls/${id}/accept`, { as })));
+  assert.deepEqual(answers.map((a) => a.status).sort(), [200, 409]);
+  const answered = (await call('GET', `/api/calls/${id}`)).data.call;
+  assert.equal(answered.status, 'Accepted');
+  assert.ok(['waiter', 'manager'].includes(answered.answeredByName));
+  assert.equal((await waiting('waiter')).length, 0);
+  assert.equal((await call('POST', '/api/calls', { body: scan })).data.call.id, id);
+
+  // Later the table can call again, and change its mind
+  await WaiterCall.collection.updateOne({ tableNumber: 5 }, { $set: { closedAt: new Date(Date.now() - 61000) } });
+  const again = await call('POST', '/api/calls', { body: scan });
+  assert.equal(again.status, 201);
+  assert.equal((await call('PUT', `/api/calls/${again.data.call.id}/cancel`, { body: { table: '5', code: 'wrong' } })).status, 404);
+  assert.equal((await call('PUT', `/api/calls/${again.data.call.id}/cancel`, { body: scan })).data.call.status, 'Cancelled');
+  assert.equal((await call('PUT', `/api/calls/${again.data.call.id}/accept`, { as: 'waiter' })).status, 409);
 });
 
 test('live updates reach staff and the right customer only', async () => {
