@@ -69,4 +69,40 @@ const orderSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// Older orders hold a full copy of each dish photo, which made one order list an 8 MB
+// download. Lists leave the photos in the database and send the short menu link instead.
+orderSchema.pre('find', function skipPhotos() {
+  if (this.projection() && Object.keys(this.projection()).length) return;
+  this.select('-orderItems.image');
+  this.addPhotoLinks = true;
+});
+orderSchema.post('find', async function addPhotoLinks(orders) {
+  if (!this.addPhotoLinks || !orders.length) return;
+  const rows = await this.model.aggregate([
+    { $match: { _id: { $in: orders.map((order) => order._id) } } },
+    {
+      $project: {
+        images: {
+          $map: {
+            input: '$orderItems',
+            as: 'item',
+            in: {
+              $cond: [
+                { $regexMatch: { input: { $ifNull: ['$$item.image', ''] }, regex: '^data:' } },
+                { $concat: ['/api/menu/', { $toString: '$$item.menuItem' }, '/image?v=order'] },
+                '$$item.image',
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]);
+  const byOrder = new Map(rows.map((row) => [String(row._id), row.images]));
+  for (const order of orders) {
+    const images = byOrder.get(String(order._id)) || [];
+    order.orderItems.forEach((item, index) => { if (images[index]) item.image = images[index]; });
+  }
+});
+
 module.exports = mongoose.model('Order', orderSchema);

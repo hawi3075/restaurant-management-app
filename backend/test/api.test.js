@@ -246,6 +246,24 @@ test('the full order: customer, waiter, chef, waiter, cashier', async () => {
   assert.deepEqual([receipt.amount, receipt.cashierName, receipt.waiterName], [300, 'cashier', 'waiter']);
 });
 
+test('order lists send photo links, not the photos inside old orders', async () => {
+  const id = (await order('customer')).data.order._id;
+  await Order.updateOne({ _id: id }, { $set: { 'orderItems.0.image': PIXEL } });
+  const web = (await order('customer')).data.order._id;
+  await Order.updateOne({ _id: web }, { $set: { 'orderItems.0.image': 'https://x.test/a.jpg' } });
+  for (const [as, path] of [['waiter', '/api/orders/waiter/approvals'], ['manager', '/api/admin/orders'], ['customer', '/api/orders/user']]) {
+    const { data } = await call('GET', path, { as });
+    assert.ok(!JSON.stringify(data).includes('data:image'), path);
+    const rows = data.orders || data;
+    const line = (orderId) => rows.find((row) => String(row._id) === orderId).orderItems[0];
+    assert.match(line(id).image, /^\/api\/menu\/[a-f0-9]{24}\/image/);
+    assert.equal(line(web).image, 'https://x.test/a.jpg');
+    assert.equal(line(id).quantity, 2);
+  }
+  assert.equal((await Order.findById(id)).orderItems[0].image, PIXEL); // stored order is untouched
+  await Order.deleteMany({ _id: { $in: [id, web] } });
+});
+
 test('capital letters in an email do not stop a sign-in', async () => {
   const password = await bcrypt.hash('Secret123!', 4);
   await User.create({ name: 'Capital', email: 'Ayni@Lhem.test', password, role: 'manager' });

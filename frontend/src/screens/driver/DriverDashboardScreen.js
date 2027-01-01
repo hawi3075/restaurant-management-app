@@ -47,9 +47,8 @@ export default function DriverDashboardScreen({ route, navigation }) {
       auth: { token: authContext?.token }
     });
 
-    socket.on('connect', () => {
-      console.log('Driver connected to real-time socket server');
-    });
+    // Catch up on anything missed while offline
+    socket.on('connect', fetchDeliveries);
 
     socket.on('food_ready', (order) => {
       if (order?.serviceType === 'delivery') {

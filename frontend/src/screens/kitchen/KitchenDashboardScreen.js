@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert } from 'react-native';
 import { Modal } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
@@ -32,6 +32,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
   const [activeTab, setActiveTab] = useState('All');
   const [kitchenOrders, setKitchenOrders] = useState([]);
   const [pickupNotice, setPickupNotice] = useState('');
+  const [offline, setOffline] = useState(false);
 
   // The pick-up message closes by itself
   useEffect(() => {
@@ -81,9 +82,12 @@ export default function KitchenDashboardScreen({ route, navigation }) {
     });
   };
 
-  const fetchKitchenOrders = useCallback(async () => {
+  // Only the newest request may fill the list: a slower, older answer could remove a new order
+  const lastRequest = useRef(0);
+  const fetchKitchenOrders = useCallback(async (quiet) => {
+    const request = ++lastRequest.current;
     try {
-      setIsLoadingOrders(true);
+      if (quiet !== true) setIsLoadingOrders(true);
       const token = await AsyncStorage.getItem('token');
       const response = await fetch(`${API_URL}/api/orders/incoming`, {
         headers: {
@@ -100,10 +104,12 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         return st !== 'served' && st !== 'delivered' && st !== 'cancelled';
       });
 
+      if (request !== lastRequest.current) return;
       setKitchenOrders(formatOrderData(activeOrders));
+      setOffline(false);
     } catch (error) {
       console.error('Fetch Kitchen Orders Error:', error);
-      setKitchenOrders([]);
+      if (request === lastRequest.current) setOffline(true); // The tickets already on the screen stay
     } finally {
       setIsLoadingOrders(false);
     }
@@ -117,6 +123,11 @@ export default function KitchenDashboardScreen({ route, navigation }) {
       transports: ['websocket'],
       auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
+
+    // Catch up on anything missed while offline
+    socket.on('connect', () => fetchKitchenOrders(true));
+    // Also after every change, so an answer that was already on its way is replaced
+    ['new_kitchen_order', 'food_picked_up', 'order_status_updated'].forEach((event) => socket.on(event, () => fetchKitchenOrders(true)));
 
     // Sent once a waiter approves the order
     socket.on('new_kitchen_order', (newOrder) => {
@@ -278,6 +289,13 @@ export default function KitchenDashboardScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
+        {offline ? (
+          <TouchableOpacity onPress={fetchKitchenOrders} className="mx-5 mt-3 bg-red-50 border border-red-300 rounded-xl p-3 flex-row items-center">
+            <Ionicons name="cloud-offline" size={18} color="#DC2626" />
+            <Text className="text-xs font-bold text-red-700 ml-2 flex-1">No connection. Please try again.</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {/* Food picked up message */}
         {pickupNotice ? (
           <TouchableOpacity
@@ -334,7 +352,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
             <View className="py-16 items-center justify-center">
               <ActivityIndicator size="large" color="#B8520B" />
             </View>
-          ) : filteredOrders.length === 0 ? (
+          ) : offline && kitchenOrders.length === 0 ? null : filteredOrders.length === 0 ? (
             <View className="py-16 items-center justify-center bg-white rounded-3xl border border-[#EAE3DE] p-6 shadow-xs">
               <Ionicons name="restaurant-outline" size={36} color="#9E9E9E" style={{ marginBottom: 8 }} />
               <Text className="text-sm font-bold text-gray-600">No active kitchen orders</Text>

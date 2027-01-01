@@ -29,7 +29,7 @@ export default function CashierDashboardScreen({ navigation }) {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json();
-      setOrders(response.ok ? (data.orders || []) : []);
+      if (response.ok) setOrders(data.orders || []);
 
       const storedUser = await AsyncStorage.getItem('user');
       if (storedUser) setProfile(JSON.parse(storedUser));
@@ -41,7 +41,7 @@ export default function CashierDashboardScreen({ navigation }) {
       if (ledgerResponse.ok) setLedger(ledgerData);
     } catch (error) {
       console.error('Cashier pending payments error:', error);
-      setOrders([]);
+      // The payments already on the screen stay
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -55,6 +55,8 @@ export default function CashierDashboardScreen({ navigation }) {
       auth: (send) => AsyncStorage.getItem('token').then((token) => send({ token })),
     });
     socket.on('order_payment_updated', fetchPending);
+    // Catch up on anything missed while offline
+    socket.on('connect', fetchPending);
     return () => socket.disconnect();
   }, [fetchPending]);
 

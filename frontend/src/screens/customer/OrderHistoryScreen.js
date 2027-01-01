@@ -43,6 +43,8 @@ export default function OrderHistoryScreen({ route, navigation }) {
     });
     socket.on('order_status_updated', fetchUserOrders);
     socket.on('order_payment_updated', fetchUserOrders);
+    // Catch up on anything missed while offline
+    socket.io.on('reconnect', fetchUserOrders);
 
     return () => {
       socket.disconnect();
