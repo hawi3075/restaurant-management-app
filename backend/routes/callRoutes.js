@@ -2,13 +2,16 @@ const express = require('express');
 const mongoose = require('mongoose');
 const router = express.Router();
 const Table = require('../models/Table');
+const User = require('../models/User');
 const WaiterCall = require('../models/WaiterCall');
-const { MANAGERS, requireRole } = require('../middleware/auth');
+const { MANAGERS, requireAuth, requireRole } = require('../middleware/auth');
 const { emitToStaff } = require('../utils/realtime');
+const { isPushToken, alertWaiters } = require('../utils/push');
 
 const ADMIN_AFTER = 3 * 60 * 1000; // No waiter answered: the admin is told
 const FORGET_AFTER = 60 * 60 * 1000;
 const JUST_ANSWERED = 60 * 1000;
+const PHONES_EACH = 5;
 
 // The time is checked on every request, so a server restart can't lose the 3 minutes
 const view = (call) => ({
@@ -54,6 +57,7 @@ router.post('/', async (req, res) => {
     return res.json({ success: true, call: view(call) });
   }
   emitToStaff(req, 'waiter_called', view(call));
+  alertWaiters(call);
   return res.status(201).json({ success: true, call: view(call) });
 });
 
@@ -68,6 +72,23 @@ router.get('/:id', async (req, res) => {
   const call = mongoose.isValidObjectId(req.params.id) && await WaiterCall.findById(req.params.id);
   if (!call) return res.status(404).json({ success: false, message: 'Call not found.' });
   return res.json({ success: true, call: view(call) });
+});
+
+// --- ALERTS ON A WAITER'S LOCKED PHONE (PUT to start, DELETE on sign-out) ---
+router.put('/phone', requireRole('waiter'), async (req, res) => {
+  const { pushToken } = req.body;
+  if (!isPushToken(pushToken)) return res.status(400).json({ success: false, message: 'This phone cannot get alerts.' });
+  // A shared phone belongs to whoever signed in last
+  await User.updateMany({ pushTokens: pushToken }, { $pull: { pushTokens: pushToken } });
+  await User.updateOne({ _id: req.user.id }, { $push: { pushTokens: { $each: [pushToken], $slice: -PHONES_EACH } } });
+  return res.json({ success: true });
+});
+
+router.delete('/phone', requireAuth, async (req, res) => {
+  if (isPushToken(req.body.pushToken)) {
+    await User.updateOne({ _id: req.user.id }, { $pull: { pushTokens: req.body.pushToken } });
+  }
+  res.json({ success: true });
 });
 
 // --- CUSTOMER NO LONGER NEEDS A WAITER (PUT /api/calls/:id/cancel) ---

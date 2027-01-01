@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
   profileImage: { type: String, default: '' },
   active: { type: Boolean, default: true },
   deliveryApproved: { type: Boolean, default: false }, // Admin approval for delivery orders
+  pushTokens: { type: [String], default: undefined, select: false }, // Phones that get waiter alerts
   // Never returned by a query unless asked for: these allow a password reset.
   resetPasswordToken: { type: String, select: false },
   resetPasswordExpires: { type: Date, select: false }
