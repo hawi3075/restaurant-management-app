@@ -273,8 +273,8 @@ export default function KitchenDashboardScreen({ route, navigation }) {
           
           <LanguageButton className="mr-2" />
           <TouchableOpacity onPress={fetchKitchenOrders} className="bg-[#FEF7F3] h-9 px-3 rounded-xl border border-[#B8520B]/20 flex-row items-center active:scale-95">
-            <View className="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse" />
-            <Text className="text-[11px] font-bold text-[#B8520B]">Sync Live</Text>
+            <Ionicons name="refresh" size={14} color="#B8520B" style={{ marginRight: 5 }} />
+            <Text className="text-[11px] font-bold text-[#B8520B]">Refresh</Text>
           </TouchableOpacity>
         </View>
 

@@ -426,7 +426,7 @@ export default [
 
   // --- Chef ---
   ['Tap profile to edit', 'ለማስተካከል መገለጫውን ይጫኑ', 'Gulaaluuf tuqaa'],
-  ['Sync Live', 'አድስ', 'Haaromsi'],
+  ['Refresh', 'አድስ', 'Haaromsi'],
   ['Pending Orders', 'የሚጠብቁ ትዕዛዞች', 'Ajajawwan eegan'],
   ['Cooking Now', 'አሁን እየበሰለ', 'Amma bilchaachaa jira'],
   ['Cooking', 'በማብሰል ላይ', 'Bilchaachaa jira'],
