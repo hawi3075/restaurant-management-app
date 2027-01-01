@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, ScrollView, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Modal } from './PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import CustomMap from './CustomMap';
 import { Text, TextInput } from '../i18n';

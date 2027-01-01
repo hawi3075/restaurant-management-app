@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Modal, TextInput, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Alert, Platform } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../../api/backend';
@@ -97,7 +98,7 @@ export default function ReviewManagementScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 bg-white relative shadow-2xl overflow-hidden border-x border-[#EAE3DE]">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-12 pb-24 px-5">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-12 pb-24 px-5">
           <View className="flex-row justify-between items-center mb-6">
             <TouchableOpacity onPress={() => navigation.goBack()} className="w-11 h-11 bg-white rounded-2xl border border-[#EAE3DE] items-center justify-center shadow-xs active:scale-95">
               <Ionicons name="arrow-back" size={20} color="#1F130D" />

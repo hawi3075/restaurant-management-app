@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, Modal, TextInput, ActivityIndicator, Animated, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, Image, TextInput, ActivityIndicator, Animated, Platform } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import io from 'socket.io-client';
@@ -376,7 +377,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
         </View>
 
         {/* Main Content Scrollable */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-24">
           
           {/* Quick Metrics */}
           <View className="flex-row space-x-3 mb-4">
@@ -555,7 +556,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
           onRequestClose={() => setProfileModalVisible(false)}
         >
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="w-full max-w-[440px] bg-white rounded-t-3xl p-6 shadow-2xl">
+            <View className="w-full max-w-[440px] bg-white rounded-t-3xl p-6 shadow-2xl max-h-full">
               
               <View className="flex-row justify-between items-center mb-5 pb-3 border-b border-gray-100">
                 <Text className="text-base font-black text-[#1F130D]">Waiter Profile Settings</Text>
@@ -564,7 +565,7 @@ export default function WaiterDashboardScreen({ route, navigation }) {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} className="max-h-[400px]">
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="max-h-[400px]">
                 <View className="items-center mb-5">
                   <TouchableOpacity onPress={handlePickImage} className="relative">
                     <View className="w-20 h-20 rounded-full bg-[#FEF7F3] border-2 border-[#B8520B] items-center justify-center overflow-hidden">

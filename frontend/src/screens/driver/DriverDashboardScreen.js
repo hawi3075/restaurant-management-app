@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, Image, Modal, ActivityIndicator, Linking, Animated, Platform, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Linking, Animated, Platform, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -379,7 +380,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
         </View>
 
         {/* Main Content Scrollable */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-24">
           
           {/* Quick Metrics */}
           <View className="flex-row space-x-3 mb-4">
@@ -554,7 +555,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
           onRequestClose={() => setProfileModalVisible(false)}
         >
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="w-full max-w-[440px] bg-white rounded-t-3xl p-6 shadow-2xl">
+            <View className="w-full max-w-[440px] bg-white rounded-t-3xl p-6 shadow-2xl max-h-full">
               
               <View className="flex-row justify-between items-center mb-5 pb-3 border-b border-gray-100">
                 <Text className="text-base font-black text-[#1F130D]">Driver Profile Settings</Text>
@@ -563,7 +564,7 @@ export default function DriverDashboardScreen({ route, navigation }) {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} className="max-h-[400px]">
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="max-h-[400px]">
                 {/* Avatar Picker */}
                 <View className="items-center mb-5">
                   <TouchableOpacity onPress={handlePickImage} className="relative">

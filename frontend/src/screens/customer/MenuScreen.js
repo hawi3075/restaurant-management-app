@@ -127,7 +127,7 @@ export default function MenuScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-12 px-5 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-12 px-5 pb-24">
           {/* Header with Back Button and Right Actions (Cart & Profile) */}
           <View className="flex-row justify-between items-center mb-4">
             <View className="flex-row items-center">

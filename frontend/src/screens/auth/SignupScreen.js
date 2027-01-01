@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, Modal } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import { Modal, useHeaderSpace } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +14,7 @@ import AuthTabs from '../../components/AuthTabs';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SignupScreen({ navigation }) {
+  const headerSpace = useHeaderSpace(24);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -182,7 +184,7 @@ export default function SignupScreen({ navigation }) {
         <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
         {/* Back Button Header */}
-        <View className="px-6 pt-6 pb-2 z-10 flex-row justify-between items-center">
+        <View style={{ paddingTop: headerSpace }} className="px-6 pb-2 z-10 flex-row justify-between items-center">
           <TouchableOpacity 
             onPress={() => navigation.goBack()} 
             className="w-10 h-10 bg-white rounded-2xl items-center justify-center border border-[#EAE3DE] active:scale-95 shadow-xs"
@@ -192,7 +194,7 @@ export default function SignupScreen({ navigation }) {
           <LanguageButton />
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-4 px-6 pb-12">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-4 px-6 pb-12">
           <View className="items-center mb-6">
             <View className="w-12 h-12 bg-[#FEF7F3] rounded-2xl border border-[#B8520B]/30 items-center justify-center mb-3 shadow-xs">
               <Ionicons name="restaurant" size={24} color="#B8520B" />

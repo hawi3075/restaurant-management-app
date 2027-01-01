@@ -133,7 +133,7 @@ export default function ManagerProfileScreen({ navigation }) {
       <View className="w-full max-w-[440px] flex-1 bg-white relative shadow-2xl overflow-hidden border-x-2 border-slate-200">
         <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-10 pb-24 px-5">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="pt-10 pb-24 px-5">
           
           {/* Header */}
           <View className="flex-row justify-between items-center mb-6">
