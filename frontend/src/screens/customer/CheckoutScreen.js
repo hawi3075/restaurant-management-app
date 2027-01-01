@@ -405,7 +405,7 @@ export default function CheckoutScreen({ route, navigation }) {
 
           {/* Service Type Selection */}
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">Service Type</Text>
-          <View className="flex-row space-x-3 mb-5">
+          <View className="flex-row mb-5" style={{ gap: 12 }}>
             <TouchableOpacity 
               onPress={() => setServiceType('dine-in')}
               className={`flex-1 flex-row items-center justify-center p-3.5 rounded-2xl border ${serviceType === 'dine-in' ? 'bg-[#FEF7F3] border-[#B8520B]' : 'bg-white border-[#EAE3DE]'}`}

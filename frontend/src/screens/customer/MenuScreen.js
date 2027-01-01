@@ -4,6 +4,7 @@ import { Text } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
+import SafeBottomBar from '../../components/SafeBottomBar';
 
 export default function MenuScreen({ navigation }) {
   const { user } = useContext(AuthContext);
@@ -295,7 +296,7 @@ export default function MenuScreen({ navigation }) {
         </ScrollView>
 
         {/* Bottom Mobile Navigation Bar — Home, Orders, Menu, Cart, Profile */}
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 py-2.5 flex-row justify-between items-center shadow-lg">
+        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-between items-center shadow-lg">
           <TouchableOpacity onPress={() => navigation.navigate('CustomerLanding')} className="items-center">
             <Ionicons name="home-outline" size={18} color="#757575" />
             <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Home</Text>
@@ -325,7 +326,7 @@ export default function MenuScreen({ navigation }) {
               <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </SafeBottomBar>
       </View>
     </View>
   );

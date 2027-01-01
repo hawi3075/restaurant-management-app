@@ -6,6 +6,7 @@ import StarRating from '../../components/StarRating';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io } from 'socket.io-client';
 import { BACKEND_URL, resolveImage } from '../../api/backend';
+import SafeBottomBar from '../../components/SafeBottomBar';
 
 // What the customer reads for each step of their order
 const STATUS_LABELS = {
@@ -346,7 +347,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
         </Modal>
 
         {/* Bottom Mobile Navigation Bar */}
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 py-2.5 flex-row justify-between items-center shadow-lg">
+        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-between items-center shadow-lg">
           <TouchableOpacity onPress={() => navigation.navigate('CustomerLanding', { isLoggedIn })} className="items-center">
             <Ionicons name="home-outline" size={18} color="#757575" />
             <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Home</Text>
@@ -370,7 +371,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
             <Ionicons name={isLoggedIn ? "person-outline" : "log-in-outline"} size={18} color="#757575" />
             <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">{isLoggedIn ? 'Profile' : 'Sign In'}</Text>
           </TouchableOpacity>
-        </View>
+        </SafeBottomBar>
 
       </View>
     </View>

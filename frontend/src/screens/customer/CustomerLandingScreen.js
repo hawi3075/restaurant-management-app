@@ -14,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
 import { askFirst } from '../../utils/dialog';
+import SafeBottomBar from '../../components/SafeBottomBar';
 
 export default function CustomerLandingScreen({ navigation }) {
   const { user, logout } = useContext(AuthContext);
@@ -261,7 +262,7 @@ export default function CustomerLandingScreen({ navigation }) {
               Order your favourite meals — dine-in or delivered right to your door.
             </Text>
 
-            <View className="flex-row space-x-3">
+            <View className="flex-row" style={{ gap: 12 }}>
               <TouchableOpacity
                 onPress={() => navigation.navigate('MenuScreen')}
                 className="flex-1 bg-[#B8520B] py-3 rounded-2xl items-center flex-row justify-center"
@@ -568,7 +569,7 @@ export default function CustomerLandingScreen({ navigation }) {
 
         {/* ══ BOTTOM NAV BAR ════════════════════════════════════════════ */}
         {/* Order fixed to match MenuScreen / CartScreen: Home, Orders, Menu, Cart, Profile */}
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 py-2.5 flex-row justify-between items-center shadow-lg">
+        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-between items-center shadow-lg">
           <View className="items-center">
             <Ionicons name="home" size={18} color="#B8520B" />
             <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Home</Text>
@@ -619,7 +620,7 @@ export default function CustomerLandingScreen({ navigation }) {
               <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </SafeBottomBar>
       </View>
     </View>
   );

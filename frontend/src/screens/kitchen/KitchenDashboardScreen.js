@@ -9,6 +9,7 @@ import io from 'socket.io-client';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
 import { askFirst } from '../../utils/dialog';
+import SafeBottomBar from '../../components/SafeBottomBar';
 
 const API_URL = BACKEND_URL;
 const SOCKET_URL = API_URL;
@@ -468,7 +469,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         </Modal>
 
         {/* Bottom Navigation Bar */}
-        <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 py-2.5 flex-row justify-around items-center shadow-lg">
+        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-around items-center shadow-lg">
           <TouchableOpacity onPress={() => setActiveTab('All')} className="items-center">
             <Ionicons name="fast-food" size={18} color="#B8520B" />
             <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Kitchen Queue</Text>
@@ -477,7 +478,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
             <Ionicons name="person-outline" size={18} color="#757575" />
             <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Chef Profile</Text>
           </TouchableOpacity>
-        </View>
+        </SafeBottomBar>
 
       </View>
     </View>

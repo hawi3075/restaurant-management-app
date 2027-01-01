@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -210,8 +210,12 @@ export default function LoginScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F8F9FC] items-center justify-center">
-      <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl overflow-hidden border-x border-[#EAE3DE]">
+    <View className="flex-1 bg-[#F8F9FC] items-center">
+      <KeyboardAvoidingView
+        className="flex-1 w-full items-center"
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+      <View className="w-full max-w-[440px] flex-1 bg-[#F8F9FC] relative shadow-2xl border-x border-[#EAE3DE]">
         <StatusBar barStyle="dark-content" backgroundColor="#F8F9FC" />
 
         {/* Back Button Header */}
@@ -240,7 +244,13 @@ export default function LoginScreen() {
           <LanguageButton />
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-4 px-6 pb-12">
+        <ScrollView
+          showsVerticalScrollIndicator
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: 32 }}
+          className="flex-1 pt-4 px-6"
+        >
           {/* Header Title */}
           <View className="items-center mb-6">
             <View className="w-12 h-12 bg-[#FEF7F3] rounded-2xl border border-[#B8520B]/30 items-center justify-center mb-3 shadow-xs">
@@ -463,6 +473,7 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
