@@ -55,7 +55,7 @@ export default function WaiterScreen() {
       <Text className="text-lg font-bold text-[#1F130D] mb-3">Floor Plan Status</Text>
 
       {/* Tables List */}
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {tables.map((t, idx) => (
           <View key={idx} className="bg-white p-4 rounded-2xl border border-[#EAE3DE] mb-3 flex-row justify-between items-center shadow-xs">
             <View className="flex-row items-center space-x-4">

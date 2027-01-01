@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Modal, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import StarRating from '../../components/StarRating';
@@ -187,7 +188,7 @@ export default function OrderHistoryScreen({ route, navigation }) {
         </View>
 
         {/* Orders List */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-2 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-2 pb-24">
           {isLoading ? (
             <View className="py-20 items-center justify-center">
               <ActivityIndicator size="large" color="#B8520B" />

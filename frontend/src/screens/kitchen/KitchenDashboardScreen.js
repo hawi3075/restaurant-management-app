@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useContext } from 'react';
-import { View, TouchableOpacity, ScrollView, StatusBar, Image, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StatusBar, Image, ActivityIndicator, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
@@ -290,7 +291,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         ) : null}
 
         {/* Main Content Scrollable */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-20">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-20">
           
           {/* Quick Metrics */}
           <View className="flex-row gap-3 mb-4">
@@ -423,7 +424,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         {/* --- PROFILE MODAL --- */}
         <Modal visible={profileModalVisible} animationType="slide" transparent={true}>
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 shadow-2xl border-t border-gray-100">
+            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 max-h-full shadow-2xl border-t border-gray-100">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-base font-black text-[#1F130D]">Head Chef Profile</Text>
                 <TouchableOpacity onPress={() => setProfileModalVisible(false)}>

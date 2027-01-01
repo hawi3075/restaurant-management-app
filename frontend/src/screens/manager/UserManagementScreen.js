@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StatusBar, TextInput, ActivityIndicator, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
@@ -184,7 +185,7 @@ export default function UserManagementScreen({ navigation }) {
         </View>
 
         {/* Users List */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-2 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-2 pb-24">
           <Text className="text-xs font-bold text-gray-400 uppercase mb-2 ml-1 tracking-wider">
             Registered Users ({filteredUsers.length})
           </Text>
@@ -238,7 +239,7 @@ export default function UserManagementScreen({ navigation }) {
         {/* Edit User Modal */}
         <Modal visible={editModalVisible} animationType="slide" transparent={true}>
           <View className="flex-1 bg-black/50 justify-end items-center">
-            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6">
+            <View className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 max-h-full">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-base font-black text-[#1F130D]">Edit User Profile</Text>
                 <TouchableOpacity onPress={() => setEditModalVisible(false)}>

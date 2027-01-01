@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Modal, Platform, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StatusBar, Platform, Alert } from 'react-native';
+import { Modal } from '../../components/PhoneFrame';
 import { askFirst } from '../../utils/dialog';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
@@ -208,7 +209,7 @@ export default function StaffManagementScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1 p-5 pb-24">
+        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} className="flex-1" contentContainerClassName="p-5 pb-24">
           
           {/* Metrics summary banner */}
           <View className="flex-row space-x-3 mb-5">
@@ -321,7 +322,7 @@ export default function StaffManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={addModalVisible} onRequestClose={() => setAddModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-slate-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-slate-900 mb-1">Add New Staff Member</Text>
                 <Text className="text-xs text-slate-500 mb-4">Register credentials and assign shift hours.</Text>
 
@@ -433,7 +434,7 @@ export default function StaffManagementScreen({ navigation }) {
         <Modal animationType="fade" transparent={true} visible={shiftModalVisible} onRequestClose={() => setShiftModalVisible(false)}>
           <View className="flex-1 bg-black/50 justify-center items-center px-5">
             <View className="bg-white w-full max-w-[380px] rounded-3xl p-6 shadow-2xl border border-slate-100 max-h-[90%]">
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text className="text-lg font-black text-slate-900 mb-1">Update Shift Schedule</Text>
                 <Text className="text-xs text-slate-500 mb-4">Set work interval for <Text className="font-bold text-slate-900">{selectedStaff?.name}</Text></Text>
 

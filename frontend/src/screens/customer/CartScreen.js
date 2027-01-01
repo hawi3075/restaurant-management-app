@@ -109,7 +109,7 @@ export default function CartScreen({ route, navigation }) {
         </View>
 
         {/* Content */}
-        <ScrollView showsVerticalScrollIndicator={false} className="px-5 pt-4 pb-32">
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerClassName="px-5 pt-4 pb-32">
           <Text className="text-sm font-black text-[#1F130D] mb-1">Your Cart</Text>
           <Text className="text-xs text-gray-400 mb-4">Review your items or checkout individually.</Text>
 

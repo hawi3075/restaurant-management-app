@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import AppDialog from './src/components/AppDialog';
+import { PhoneFrame, PhoneProvider } from './src/components/PhoneFrame';
 import { Ionicons } from '@expo/vector-icons';
 
 // Auth
@@ -251,11 +252,15 @@ function AppNavigator() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'Lhem Caffe and Restaurant' }}>
-        <AppNavigator />
-      </NavigationContainer>
-      <AppDialog />
-    </AuthProvider>
+    <PhoneProvider>
+      <AuthProvider>
+        <PhoneFrame>
+          <NavigationContainer linking={linking} documentTitle={{ formatter: () => 'Lhem Caffe and Restaurant' }}>
+            <AppNavigator />
+          </NavigationContainer>
+        </PhoneFrame>
+        <AppDialog />
+      </AuthProvider>
+    </PhoneProvider>
   );
 }
