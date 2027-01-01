@@ -6,7 +6,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const mongoose = require('mongoose');
 
-dotenv.config();
+dotenv.config({ path: require('path').join(__dirname, '.env') });
 
 const { setupRealtime } = require('./utils/realtime');
 
@@ -73,6 +73,12 @@ app.get('/', (req, res) => {
   res.send('Lhem Caffe and Restaurant Backend API is running...');
 });
 
+// Shows whether the server can reach the database
+app.get('/api/health', (req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({ server: 'running', database: connected ? 'connected' : 'not connected' });
+});
+
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Not found.' }));
 
 // Every error ends up here, so clients always get JSON
@@ -102,8 +108,8 @@ server.on('error', (error) => {
   throw error;
 });
 
-// Tests import the app and start it themselves
-if (require.main === module) {
+// Tests start the server themselves. Web hosting (cPanel) loads this file instead of running it, so it must start there too
+if (!process.env.NODE_TEST_CONTEXT) {
   connectDatabase();
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
