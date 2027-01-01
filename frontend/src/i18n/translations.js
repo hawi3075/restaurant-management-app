@@ -52,7 +52,7 @@ export default [
 
   // --- Sign in and sign up ---
   ['Welcome Back', 'እንኳን ደህና መጡ', 'Baga nagaan deebitan'],
-  ['Sign in to your Lhem account', 'ወደ Lhem መለያዎ ይግቡ', 'Akkaawuntii Lhem keessanitti seenaa'],
+  ['Sign in to your Lehem account', 'ወደ ልሄም መለያዎ ይግቡ', 'Akkaawuntii Lehem keessanitti seenaa'],
   ['Email Address', 'የኢሜይል አድራሻ', 'Teessoo imeelii'],
   ['Password', 'የይለፍ ቃል', 'Jecha darbii'],
   ['Forgot Password?', 'የይለፍ ቃል ረሱ?', 'Jecha darbii dagattanii?'],
@@ -92,7 +92,7 @@ export default [
 
   // --- Home page ---
   ['Welcome to', 'እንኳን ደህና መጡ ወደ', 'Baga nagaan gara'],
-  ['Lhem Caffe and Restaurant 🍽️', 'Lhem ካፈ እና ሬስቶራንት 🍽️', 'Kaaffee fi Mana Nyaataa Lhem 🍽️'],
+  ['Lehem Caffe and Restaurant 🍽️', 'ልሄም ካፈና ሬስቶራንት 🍽️', 'Kaaffee fi Mana Nyaataa Lehem 🍽️'],
   ['Fresh Food,', 'ትኩስ ምግብ፣', 'Nyaata haaraa,'],
   ['Fast Delivery', 'ፈጣን ማድረሻ', 'Geessuu saffisaa'],
   ['Order your favourite meals — dine-in or delivered right to your door.', 'የሚወዱትን ምግብ ይዘዙ፤ እዚሁ ይመገቡ ወይም ቤትዎ ድረስ እናምጣልዎ።', 'Nyaata jaallattan ajajaa; asitti nyaadhaa yookaan hanga mana keessaniitti isiniif geessina.'],

@@ -256,7 +256,7 @@ export default function LoginScreen() {
                 ? (forgotStep === 'email' 
                     ? 'Enter your email address and we will send you instructions.' 
                     : 'Enter the reset token from your email and your new password.')
-                : 'Sign in to your Lhem account'}
+                : 'Sign in to your Lehem account'}
             </Text>
           </View>
 

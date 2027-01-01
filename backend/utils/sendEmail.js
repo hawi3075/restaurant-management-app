@@ -10,7 +10,7 @@ const sendEmail = async (options) => {
   });
 
   const mailOptions = {
-    from: `"Lhem Caffe and Restaurant" <${process.env.EMAIL_USER}>`,
+    from: `"Lehem Caffe and Restaurant" <${process.env.EMAIL_USER}>`,
     to: options.email,
     subject: options.subject,
     text: options.message,

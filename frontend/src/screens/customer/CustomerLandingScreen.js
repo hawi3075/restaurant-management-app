@@ -239,7 +239,7 @@ export default function CustomerLandingScreen({ navigation }) {
                 <Text className="text-[10px] font-black text-[#B8520B] uppercase tracking-widest">
                   Welcome to
                 </Text>
-                <Text className="text-xl font-black text-white">Lhem Caffe and Restaurant 🍽️</Text>
+                <Text className="text-xl font-black text-white">Lehem Caffe and Restaurant 🍽️</Text>
               </View>
 
               <LanguageButton dark />
