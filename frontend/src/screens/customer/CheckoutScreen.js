@@ -9,6 +9,7 @@ import OrderFoods from '../../components/OrderFoods';
 import { BACKEND_URL } from '../../api/backend';
 import { askFirst } from '../../utils/dialog';
 import { CITY, mapUrl } from '../../utils/maps';
+import { getScannedTable } from '../../utils/table';
 
 export default function CheckoutScreen({ route, navigation }) {
   const isLoggedIn = route?.params?.isLoggedIn ?? true;
@@ -24,6 +25,12 @@ export default function CheckoutScreen({ route, navigation }) {
   const [email, setEmail] = useState('');
   const [tableNumber, setTableNumber] = useState(route?.params?.selectedTableId || '');
   const [paymentMethod, setPaymentMethod] = useState('cash');
+
+  // Fill in the table from its QR code. The customer can still change it
+  useEffect(() => {
+    getScannedTable().then((table) => table && setTableNumber((now) => now || table));
+  }, []);
+
   const [isActivatingTelebirr, setIsActivatingTelebirr] = useState(false);
   const [paymentReference, setPaymentReference] = useState(`CHAPA-${Date.now()}`);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);

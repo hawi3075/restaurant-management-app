@@ -4,6 +4,7 @@ import { Text } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
+import { getScannedTable } from '../../utils/table';
 
 export default function MenuScreen({ navigation }) {
   const { user } = useContext(AuthContext);
@@ -11,7 +12,9 @@ export default function MenuScreen({ navigation }) {
   const [selectedStyle, setSelectedStyle] = useState('Modern');
   const [menuItems, setMenuItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showSignInModal, setShowSignInModal] = useState(false);
+  const [table, setTable] = useState(''); // From the QR code on the table
+
+  useEffect(() => { getScannedTable().then(setTable); }, []);
 
   const categories = ['Breakfast', 'Lunch', 'Dinner', 'Drinks', 'Desserts','fast food'];
 
@@ -111,8 +114,9 @@ export default function MenuScreen({ navigation }) {
   };
 
   const handleQuickCheckout = (item) => {
+    // Guests keep the dish in their cart, which asks them to sign in
     if (!user) {
-      setShowSignInModal(true);
+      handleAddToCart(item);
       return;
     }
     const total = item.price + 150; // Adjusted quick fee representation to Birr if applicable, or keep numeric sum
@@ -132,7 +136,7 @@ export default function MenuScreen({ navigation }) {
           <View className="flex-row justify-between items-center mb-4">
             <View className="flex-row items-center">
               <TouchableOpacity 
-                onPress={() => navigation.goBack()} 
+                onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('CustomerLanding'))} 
                 className="w-10 h-10 bg-white rounded-full border border-[#EAE3DE] items-center justify-center shadow-xs mr-3"
               >
                 <Ionicons name="arrow-back" size={18} color="#1F130D" />
@@ -169,6 +173,17 @@ export default function MenuScreen({ navigation }) {
               )}
             </View>
           </View>
+
+          {table ? (
+            <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('TableScreen')} className="flex-row items-center bg-[#FEF7F3] border border-[#B8520B]/30 rounded-2xl px-4 py-3 mb-4">
+              <Ionicons name="restaurant-outline" size={18} color="#B8520B" style={{ marginRight: 10 }} />
+              <View className="flex-1">
+                <Text className="text-sm font-black text-[#B8520B]">{`You are at Table ${table}`}</Text>
+                <Text className="text-[11px] text-gray-500">Tap here to call the waiter</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#B8520B" />
+            </TouchableOpacity>
+          ) : null}
 
           {/* Modern & Traditional Filter Tabs */}
           <View className="flex-row space-x-2 mb-4">

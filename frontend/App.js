@@ -5,7 +5,9 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import AppDialog from './src/components/AppDialog';
+import WaiterCalls from './src/components/WaiterCalls';
 import { PhoneFrame, PhoneProvider } from './src/components/PhoneFrame';
+import { openFromTableCode } from './src/utils/table';
 import { Ionicons } from '@expo/vector-icons';
 
 // Auth
@@ -20,6 +22,7 @@ import OrderHistoryScreen from './src/screens/customer/OrderHistoryScreen';
 import CustomerProfileScreen from './src/screens/customer/CustomerProfileScreen';
 import CartScreen from './src/screens/customer/CartScreen';
 import CheckoutScreen from './src/screens/customer/CheckoutScreen';
+import TableScreen from './src/screens/customer/TableScreen';
 
 // Manager
 import ManagerDashboardScreen from './src/screens/manager/ManagerDashboardScreen';
@@ -40,6 +43,8 @@ import DriverDashboardScreen from './src/screens/driver/DriverDashboardScreen';
 import CashierDashboardScreen from './src/screens/cashier/CashierDashboardScreen';
 import SuperAdminDashboardScreen from './src/screens/superadmin/SuperAdminDashboardScreen';
 
+openFromTableCode();
+
 const Stack = createNativeStackNavigator();
 
 // Enables deep linking / URL syncing for the web build (this app is
@@ -59,6 +64,7 @@ const linking = {
       // Guest / public
       CustomerLanding: '',
       MenuScreen: 'menu',
+      TableScreen: 'table',
       FoodDetailScreen: 'food',
       CartScreen: 'cart',
       Login: 'login',
@@ -126,6 +132,7 @@ function AppNavigator() {
         <Stack.Screen name="MenuScreen" component={MenuScreen} />
         <Stack.Screen name="FoodDetailScreen" component={FoodDetailScreen} />
         <Stack.Screen name="CartScreen" component={CartScreen} />
+        <Stack.Screen name="TableScreen" component={TableScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Signup" component={SignupScreen} />
       </Stack.Navigator>
@@ -220,10 +227,13 @@ function AppNavigator() {
   // WAITER
   if (role === 'waiter') {
     return (
-      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="WaiterDashboard">
-        <Stack.Screen name="WaiterDashboard" component={WaiterDashboardScreen} />
-        <Stack.Screen name="WaiterLiveOrders" component={WaiterLiveOrdersScreen} />
-      </Stack.Navigator>
+      <View style={{ flex: 1 }}>
+        <WaiterCalls />
+        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="WaiterDashboard">
+          <Stack.Screen name="WaiterDashboard" component={WaiterDashboardScreen} />
+          <Stack.Screen name="WaiterLiveOrders" component={WaiterLiveOrdersScreen} />
+        </Stack.Navigator>
+      </View>
     );
   }
 
@@ -246,6 +256,7 @@ function AppNavigator() {
       <Stack.Screen name="OrderHistoryScreen" component={OrderHistoryScreen} />
       <Stack.Screen name="CartScreen" component={CartScreen} />
       <Stack.Screen name="CheckoutScreen" component={CheckoutScreen} />
+      <Stack.Screen name="TableScreen" component={TableScreen} />
     </Stack.Navigator>
   );
 }

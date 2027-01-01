@@ -46,6 +46,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const tableRoutes = require('./routes/tableRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const callRoutes = require('./routes/callRoutes');
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
@@ -59,6 +60,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/tables', tableRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/calls', callRoutes);
 
 // Real-time updates (see utils/realtime.js for who receives what)
 setupRealtime(io);

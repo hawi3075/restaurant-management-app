@@ -1362,3 +1362,44 @@ html[data-theme='dark'] .ask-dialog p{color:#CDBFB5}
 .detail-summary,.detail-timeline{grid-template-columns:1fr 1fr}
 .login-brand h1{font-size:40px}
 }
+
+/* Tables and their QR codes */
+.sidebar nav{flex:1;min-height:0;overflow-y:auto}
+.sidebar nav a{flex:none}
+.site-form{background:white;border:1px solid #EAE3DE;border-radius:10px;padding:16px;margin-bottom:14px;display:grid;grid-template-columns:minmax(0,420px) auto 1fr;align-items:end;gap:10px}
+.site-form label{font-size:12px;font-weight:800}
+.site-form input{display:block;width:100%;height:42px;margin-top:6px;border:1px solid #EAE3DE;border-radius:8px;padding:0 12px;background:white;color:#1F130D;font-weight:500}
+.site-form p{grid-column:1/-1;margin:0;font-size:12px;color:#757575;overflow-wrap:anywhere}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.qr-card{background:white;border:1px solid #EAE3DE;border-radius:10px;padding:14px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.qr-card svg:first-child{max-width:100%;height:auto;border-radius:8px}
+.qr-missing{width:100%;max-width:150px;aspect-ratio:1;border:1px dashed #E8CDBB;border-radius:8px;display:grid;place-items:center;color:#E8CDBB}
+.qr-card h3{margin:10px 0 2px;font-size:16px}
+.qr-card>span{font-size:11px;color:#757575}
+.qr-card footer{display:flex;gap:6px;width:100%;margin-top:12px}
+.qr-card footer button{height:34px;border:1px solid #EAE3DE;border-radius:8px;background:white;color:#B8520B;font-size:12px;font-weight:800;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:5px}
+.qr-card footer button:first-child{flex:1}
+.qr-card footer button:disabled{opacity:.5}
+html[data-theme='dark'] .site-form,html[data-theme='dark'] .qr-card{background:#241B16;border-color:#3B2E26;color:#F7F1EC}
+html[data-theme='dark'] .site-form input,html[data-theme='dark'] .qr-card footer button{background:#17120F;border-color:#3B2E26;color:#F7F1EC}
+html[data-theme='dark'] .site-form p,html[data-theme='dark'] .qr-card>span{color:#BFAFA3}
+@media(max-width:560px){.site-form{grid-template-columns:minmax(0,1fr) auto}}
+.late-calls{position:sticky;top:64px;z-index:9;background:#1F130D;padding:10px 16px;display:grid;gap:8px}
+.late-calls>div{background:#FEF7F3;border:1px solid #E8CDBB;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:12px;color:#B8520B}
+.late-calls p{flex:1;min-width:0;margin:0;display:flex;flex-direction:column}
+.late-calls strong{font-size:14px;color:#1F130D}
+.late-calls span{font-size:12px;color:#B84E43}
+.qr-print{display:none}
+@media print{
+@page{size:A4;margin:10mm}
+html body,html .app-shell,html .content{background:white!important}
+body:has(.qr-print) :is(.sidebar,.topbar,.late-calls,.page-heading,.tables-screen,.toast,.modal-backdrop){display:none!important}
+body:has(.qr-print) :is(.app-shell,.main-area,.content){display:block;width:auto;max-width:none;min-height:0;margin:0;padding:0}
+.qr-print{display:grid;grid-template-columns:1fr 1fr;gap:6mm;color:#1F130D}
+.qr-print section{height:132mm;border:1px solid #E8CDBB;border-radius:5mm;padding:6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;break-inside:avoid}
+.qr-print img{height:16mm;max-width:60mm;object-fit:contain;margin-bottom:2mm}
+.qr-print strong{font-size:11pt}
+.qr-print svg{width:60mm;height:60mm}
+.qr-print h2{margin:0 0 2mm;font-size:24pt;color:#B8520B;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.qr-print p{margin:.5mm 0;font-size:9.5pt}
+}
