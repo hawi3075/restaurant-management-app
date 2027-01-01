@@ -39,6 +39,7 @@ export default function LoginScreen() {
 
   const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
+    androidClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
     useProxy: true,
   });
 
@@ -253,7 +254,7 @@ export default function LoginScreen() {
                 ? (forgotStep === 'email' 
                     ? 'Enter your email address and we will send you instructions.' 
                     : 'Enter the reset token from your email and your new password.')
-                : 'Sign in to your Lehem account'}
+                : 'Sign in to your Lhem account'}
             </Text>
           </View>
 

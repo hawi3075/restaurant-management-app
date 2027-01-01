@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Lehem Caffe and Restaurant",
+    "name": "Lhem",
     "slug": "frontend",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,13 +9,13 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#121212"
+      "backgroundColor": "#FFFFFF"
     },
     "android": {
       "package": "com.lehemcafe.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#E5311C"
+        "backgroundColor": "#FFFFFF"
       }
     },
     "web": {
@@ -25,6 +25,11 @@
     },
     "plugins": [
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "dad9cb75-5bb1-4077-aeeb-011be23ad76a"
+      }
+    }
   }
 }

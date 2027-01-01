@@ -33,6 +33,7 @@ export default function SignupScreen({ navigation }) {
 
   const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
+    androidClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
     useProxy: true,
   });
 

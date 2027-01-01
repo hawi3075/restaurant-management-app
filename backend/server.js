@@ -68,7 +68,7 @@ app.set('io', io);
 
 // Test Route
 app.get('/', (req, res) => {
-  res.send('Lehem Caffe and Restaurant Backend API is running...');
+  res.send('Lhem Caffe and Restaurant Backend API is running...');
 });
 
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'Not found.' }));

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, Alert, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { authHeaders } from '../../api/auth';
@@ -66,9 +66,12 @@ export default function SuperAdminDashboardScreen() {
   return (
     <View className="flex-1 bg-[#F8F9FC]">
       <StatusBar barStyle="dark-content" />
-      <View className="px-5 pt-12 pb-4 bg-white border-b border-[#EAE3DE]">
-        <Text className="text-xs font-bold text-[#B8520B] uppercase">Lehem Control</Text>
-        <Text className="text-2xl font-black text-[#1F130D]">Super Admin</Text>
+      <View className="flex-row items-center px-5 pt-12 pb-4 bg-white border-b border-[#EAE3DE]">
+        <Image source={require('../../../assets/logo.png')} resizeMode="contain" style={{ width: 138, height: 54, borderRadius: 8 }} />
+        <View className="ml-3 flex-1">
+          <Text className="text-xs font-bold text-[#B8520B] uppercase">Lhem Control</Text>
+          <Text className="text-2xl font-black text-[#1F130D]">Super Admin</Text>
+        </View>
       </View>
       <ScrollView className="flex-1 px-5 pt-5">
         <View className="bg-white border border-[#EAE3DE] rounded-2xl p-4 mb-5">

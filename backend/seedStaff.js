@@ -36,13 +36,13 @@ const seedUsers = async () => {
         role: 'driver'
       },
       {
-        name: 'Lehem Cashier',
+        name: 'Lhem Cashier',
         email: 'cashier@meadrestaurant.com',
         password: await bcrypt.hash('Cashier123!', 10),
         role: 'cashier'
       },
       {
-        name: 'Lehem Super Admin',
+        name: 'Lhem Super Admin',
         email: 'superadmin@meadrestaurant.com',
         password: await bcrypt.hash('SuperAdmin123!', 10),
         role: 'superadmin'

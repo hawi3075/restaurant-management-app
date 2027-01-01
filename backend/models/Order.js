@@ -9,16 +9,13 @@ const orderSchema = new mongoose.Schema({
     default: 'dine-in' 
   },
   table: { type: mongoose.Schema.Types.ObjectId, ref: 'Table' }, // Used for dine-in
-  tableNumber: { type: String, default: '' }, // As typed by the customer
-  customerName: { type: String, default: '' },
-  phone: { type: String, default: '' },
   waiter: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Used for dine-in
   driver: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // Used for deliveries
   deliveryAddress: {
     street: { type: String },
-    city: { type: String, default: 'Hawassa' },
-    latitude: { type: Number },
-    longitude: { type: Number }
+    city: { type: String, default: 'Adama' },
+    latitude: { type: Number, default: 8.5410 },   // Default Adama coordinates
+    longitude: { type: Number, default: 39.2705 }
   },
   orderItems: [
     {
@@ -39,9 +36,6 @@ const orderSchema = new mongoose.Schema({
     default: 'cash'
   },
   paymentReference: { type: String },
-  // Set when a waiter takes ready food from the kitchen
-  pickedUpAt: { type: Date, default: null },
-  pickedUpBy: { type: String, default: '' },
   paymentCollectedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentCollectedFrom: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   paymentApprovedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
