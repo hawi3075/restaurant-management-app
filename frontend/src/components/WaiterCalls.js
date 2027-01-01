@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, Linking, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import io from 'socket.io-client';
@@ -8,6 +8,7 @@ import { BACKEND_URL } from '../api/backend';
 import { authHeaders } from '../api/auth';
 import { alertStaff } from '../utils/alertSound';
 import { askFirst } from '../utils/dialog';
+import { clearAlerts, turnOnAlerts } from '../utils/push';
 import { useHeaderSpace } from './PhoneFrame';
 
 const SHOWN = 3;
@@ -15,6 +16,7 @@ const SHOWN = 3;
 // Tables that scanned their QR code. Stays above every waiter page until someone answers.
 export default function WaiterCalls() {
   const [calls, setCalls] = useState([]);
+  const [phoneAlerts, setPhoneAlerts] = useState('');
   const known = useRef(new Set());
   const top = useHeaderSpace(12);
 
@@ -26,6 +28,7 @@ export default function WaiterCalls() {
       if (waiting.some((call) => !known.current.has(call.id))) alertStaff();
       known.current = new Set(waiting.map((call) => call.id));
       setCalls(waiting);
+      if (!waiting.length) clearAlerts();
     } catch (error) {
       console.error('Waiter calls error:', error);
     }
@@ -42,6 +45,19 @@ export default function WaiterCalls() {
     return () => { clearInterval(timer); socket.disconnect(); };
   }, [load]);
 
+  // Alerts for when the phone is locked. Checked again when the waiter comes back to the app
+  useEffect(() => {
+    let latest = '';
+    const check = () => turnOnAlerts().then((result) => { latest = result; setPhoneAlerts(result); });
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      load();
+      if (latest === 'off' || latest === 'failed') check();
+    });
+    return () => subscription.remove();
+  }, [load]);
+
   const accept = (call) => askFirst(`Are you going to Table ${call.tableNumber}?`, async () => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/calls/${call.id}/accept`, { method: 'PUT', headers: await authHeaders() });
@@ -53,7 +69,10 @@ export default function WaiterCalls() {
     load();
   });
 
-  if (!calls.length) return null;
+  const alertsOff = phoneAlerts === 'off' || phoneAlerts === 'failed';
+  const fixAlerts = () => (phoneAlerts === 'off' ? Linking.openSettings() : turnOnAlerts().then(setPhoneAlerts));
+
+  if (!calls.length && !alertsOff) return null;
   return (
     <View className="bg-[#1F130D] items-center px-4 pb-3" style={{ paddingTop: top }}>
       <View className="w-full max-w-[440px]">
@@ -71,6 +90,14 @@ export default function WaiterCalls() {
             </TouchableOpacity>
           </View>
         ))}
+        {alertsOff ? (
+          <TouchableOpacity accessibilityRole="button" onPress={fixAlerts} className="flex-row items-center py-1">
+            <Ionicons name="notifications-off" size={16} color="#F97316" style={{ marginRight: 8 }} />
+            <Text className="flex-1 text-[11px] font-bold text-white">
+              {phoneAlerts === 'off' ? 'Alerts are off. Tap here and allow notifications.' : 'Alerts do not work when this phone is locked. Tap to try again.'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         {calls.length > SHOWN ? <Text className="text-[11px] font-bold text-white text-center">{`${calls.length - SHOWN} more tables are calling`}</Text> : null}
       </View>
     </View>

@@ -1,6 +1,7 @@
 import React, { createContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BACKEND_URL } from '../api/backend';
+import { turnOffAlerts } from '../utils/push';
 
 export const AuthContext = createContext();
 
@@ -91,6 +92,7 @@ export const AuthProvider = ({ children }) => {
   // Logout
   const logout = async () => {
     try {
+      turnOffAlerts(token); // Not awaited: signing out must work without internet
       await AsyncStorage.removeItem('token');
       await AsyncStorage.removeItem('user');
 

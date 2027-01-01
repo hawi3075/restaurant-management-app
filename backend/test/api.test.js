@@ -496,6 +496,54 @@ test('scanning a table calls a waiter, and the admin after 3 minutes', async () 
   assert.equal((await call('PUT', `/api/calls/${again.data.call.id}/accept`, { as: 'waiter' })).status, 409);
 });
 
+test('a table call alerts the waiters\' locked phones', async () => {
+  const phone = (name) => `ExponentPushToken[${name}]`;
+  const register = (as, pushToken, method = 'PUT') => call(method, '/api/calls/phone', { as, body: { pushToken } });
+  const saved = async (role) => [...((await User.findById(ids[role]).select('+pushTokens')).pushTokens || [])];
+  const second = await User.create({ name: 'Second', email: 'second@test.com', password: 'x', role: 'waiter', active: false, pushTokens: [phone('left')] });
+
+  assert.equal((await register('customer', phone('a'))).status, 403);
+  assert.equal((await register('waiter', 'https://example.com')).status, 400);
+  for (const name of ['a', 'a', 'gone']) assert.equal((await register('waiter', phone(name))).status, 200);
+  assert.deepEqual(await saved('waiter'), [phone('a'), phone('gone')]);
+  const staff = (await call('GET', '/api/staff', { as: 'manager' })).data;
+  assert.ok(!JSON.stringify(staff).includes('PushToken'));
+
+  const { code } = await Table.findOne({ tableNumber: 5 }).select('+code');
+  const scan = async () => {
+    await WaiterCall.deleteMany({});
+    return call('POST', '/api/calls', { body: { table: '5', code } });
+  };
+  const original = globalThis.fetch;
+  try {
+    let arrived;
+    const sent = new Promise((resolve) => { arrived = resolve; });
+    globalThis.fetch = async (url, options) => {
+      arrived({ url, messages: JSON.parse(options.body) });
+      return Response.json({ data: [{ status: 'ok', id: '1' }, { status: 'error', details: { error: 'DeviceNotRegistered' } }] });
+    };
+    assert.equal((await scan()).status, 201);
+    const { url, messages } = await sent;
+    assert.equal(url, 'https://exp.host/--/api/v2/push/send');
+    assert.deepEqual(messages.map((m) => m.to), [phone('a'), phone('gone')]); // Not the deactivated waiter
+    assert.equal(messages[0].title, 'Table 5 is calling');
+    assert.equal(messages[0].priority, 'high');
+    // A phone that removed the app is forgotten
+    for (let i = 0; i < 50 && (await saved('waiter')).length > 1; i++) await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(await saved('waiter'), [phone('a')]);
+
+    // The customer's call works even when the alert service is down
+    globalThis.fetch = async () => { throw new Error('down'); };
+    assert.equal((await scan()).status, 201);
+  } finally {
+    globalThis.fetch = original;
+  }
+  await register('waiter', phone('a'), 'DELETE');
+  assert.deepEqual(await saved('waiter'), []);
+  await User.deleteOne({ _id: second._id });
+  await WaiterCall.deleteMany({});
+});
+
 test('live updates reach staff and the right customer only', async () => {
   const open = (token) => new Promise((resolve) => {
     const socket = connect(base, { auth: { token }, transports: ['websocket'], reconnection: false });

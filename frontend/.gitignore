@@ -30,6 +30,11 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Google files for phone alerts (this repository is public)
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
+
 # local env files
 .env*.local
 

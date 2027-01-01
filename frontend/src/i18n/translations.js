@@ -213,6 +213,8 @@ export default [
   ['City', 'ከተማ', 'Magaalaa'],
   ['Open Map Link ↗', 'ካርታውን ክፈት ↗', 'Kaartaa bani ↗'],
   ['You are at Table {0}', 'ጠረጴዛ {0} ላይ ነዎት', 'Minjaala {0} irra jirtu'],
+  ['Alerts are off. Tap here and allow notifications.', 'ማሳወቂያዎች ጠፍተዋል። እዚህ ይንኩና ይፍቀዱ።', 'Beeksisni dhaamaadha. As tuqaatii hayyamaa.'],
+  ['Alerts do not work when this phone is locked. Tap to try again.', 'ስልኩ ሲቆለፍ ማሳወቂያ አይሰራም። እንደገና ለመሞከር ይንኩ።', "Bilbilli yeroo cufame beeksisni hin hojjetu. Irra deebi'uuf tuqaa."],
   ['Tap here to call the waiter', 'አስተናጋጁን ለመጥራት እዚህ ይንኩ', 'Keessummeessaa waamuuf as tuqaa'],
   ['Table {0} is calling', 'ጠረጴዛ {0} እየጠራ ነው', 'Minjaalli {0} waamaa jira'],
   ['The admin was told. Please hurry!', 'ለአስተዳዳሪው ተነግሯል። እባክዎ ይፍጠኑ!', 'Bulchaatti himameera. Maaloo ariifadhaa!'],
