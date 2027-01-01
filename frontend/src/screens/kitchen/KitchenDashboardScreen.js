@@ -10,7 +10,7 @@ import io from 'socket.io-client';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
 import { askFirst } from '../../utils/dialog';
-import SafeBottomBar from '../../components/SafeBottomBar';
+import BottomBar from '../../components/BottomBar';
 
 const API_URL = BACKEND_URL;
 const SOCKET_URL = API_URL;
@@ -390,7 +390,7 @@ export default function KitchenDashboardScreen({ route, navigation }) {
                       className="bg-[#B8520B] px-4 py-2 rounded-xl flex-row items-center active:scale-95 shadow-md shadow-[#B8520B]/30"
                     >
                       <Ionicons name="flame" size={14} color="white" style={{ marginRight: 4 }} />
-                      <Text className="text-xs font-bold text-white">Accept & Cook</Text>
+                      <Text className="text-xs font-bold text-white text-center" style={{ minWidth: 92 }}>Accept & Cook</Text>
                     </TouchableOpacity>
                   )}
                   {order.status === 'Cooking' && (
@@ -470,16 +470,10 @@ export default function KitchenDashboardScreen({ route, navigation }) {
         </Modal>
 
         {/* Bottom Navigation Bar */}
-        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-around items-center shadow-lg">
-          <TouchableOpacity onPress={() => setActiveTab('All')} className="items-center">
-            <Ionicons name="fast-food" size={18} color="#B8520B" />
-            <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Kitchen Queue</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setProfileModalVisible(true)} className="items-center">
-            <Ionicons name="person-outline" size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Chef Profile</Text>
-          </TouchableOpacity>
-        </SafeBottomBar>
+        <BottomBar items={[
+          { label: 'Kitchen Queue', icon: 'fast-food', active: !profileModalVisible, onPress: () => setActiveTab('All') },
+          { label: 'Chef Profile', icon: 'person', active: profileModalVisible, onPress: () => setProfileModalVisible(true) },
+        ]} />
 
       </View>
     </View>

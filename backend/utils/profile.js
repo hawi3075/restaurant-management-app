@@ -15,8 +15,15 @@ const publicUser = (user) => ({
   role: normalizeRole(user.role),
 });
 
+// Ana@x.com and ana@x.com are the same address. An exact match wins if old accounts differ only in capitals
+const sameEmail = (email, more = {}) => User.find({ email, ...more }).collation({ locale: 'en', strength: 2 });
+const findByEmail = async (email, fields = '') => {
+  const users = await sameEmail(email).select(fields);
+  return users.find((user) => user.email === email) || users[0] || null;
+};
+
 const emailTaken = async (email, exceptId) =>
-  Boolean(await User.exists(exceptId ? { email, _id: { $ne: exceptId } } : { email }));
+  (await sameEmail(email, exceptId ? { _id: { $ne: exceptId } } : {}).select('_id').limit(1)).length > 0;
 
 const validEmail = (email) => typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
@@ -48,4 +55,4 @@ const updateProfile = async (req, res) => {
   res.json({ success: true, message: 'Profile updated successfully.', user: publicUser(user) });
 };
 
-module.exports = { publicUser, emailTaken, validEmail, getProfile, updateProfile };
+module.exports = { publicUser, emailTaken, findByEmail, validEmail, getProfile, updateProfile };

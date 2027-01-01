@@ -4,7 +4,7 @@ import { Text } from '../../i18n';
 import { Ionicons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../../api/backend';
 import { AuthContext } from '../../context/AuthContext';
-import SafeBottomBar from '../../components/SafeBottomBar';
+import BottomBar from '../../components/BottomBar';
 import { getScannedTable } from '../../utils/table';
 
 export default function MenuScreen({ navigation }) {
@@ -311,37 +311,15 @@ export default function MenuScreen({ navigation }) {
         </ScrollView>
 
         {/* Bottom Mobile Navigation Bar — Home, Orders, Menu, Cart, Profile */}
-        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-between items-center shadow-lg">
-          <TouchableOpacity onPress={() => navigation.navigate('CustomerLanding')} className="items-center">
-            <Ionicons name="home-outline" size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Home</Text>
-          </TouchableOpacity>
-          {user ? (
-            <TouchableOpacity onPress={() => navigation.navigate('OrderHistoryScreen')} className="items-center">
-              <Ionicons name="receipt-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Orders</Text>
-            </TouchableOpacity>
-          ) : null}
-          <TouchableOpacity className="items-center">
-            <Ionicons name="restaurant" size={18} color="#B8520B" />
-            <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Menu</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => navigation.navigate('CartScreen')} className="items-center">
-            <Ionicons name="cart-outline" size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Cart</Text>
-          </TouchableOpacity>
-          {user ? (
-            <TouchableOpacity onPress={() => navigation.navigate('CustomerProfileScreen')} className="items-center">
-              <Ionicons name="person-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Profile</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={() => navigation.navigate('Login')} className="items-center">
-              <Ionicons name="log-in-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
-            </TouchableOpacity>
-          )}
-        </SafeBottomBar>
+        <BottomBar items={[
+          { label: 'Home', icon: 'home', onPress: () => navigation.navigate('CustomerLanding') },
+          user && { label: 'Orders', icon: 'receipt', onPress: () => navigation.navigate('OrderHistoryScreen') },
+          { label: 'Menu', icon: 'restaurant', active: true, onPress: () => navigation.navigate('MenuScreen') },
+          { label: 'Cart', icon: 'cart', onPress: () => navigation.navigate('CartScreen') },
+          user
+            ? { label: 'Profile', icon: 'person', onPress: () => navigation.navigate('CustomerProfileScreen') }
+            : { label: 'Sign In', icon: 'log-in', onPress: () => navigation.navigate('Login') },
+        ]} />
       </View>
     </View>
   );

@@ -137,7 +137,7 @@ export default function LoginScreen() {
     } catch (error) {
       setIsLoading(false);
       console.error('Login Error:', error);
-      setLoginError('invalid email or password');
+      setLoginError('No connection. Please try again.');
     }
   };
 
@@ -248,7 +248,7 @@ export default function LoginScreen() {
             <View className="w-12 h-12 bg-[#FEF7F3] rounded-2xl border border-[#B8520B]/30 items-center justify-center mb-3 shadow-xs">
               <Ionicons name={isForgotPassword ? "key-outline" : "restaurant"} size={24} color="#B8520B" />
             </View>
-            <Text className="text-3xl font-black text-[#1F130D] mb-1">
+            <Text className="w-full text-center text-3xl font-black text-[#1F130D] mb-1">
               {isForgotPassword ? (forgotStep === 'email' ? 'Reset Password' : 'New Password') : 'Welcome Back'}
             </Text>
             <Text className="text-xs text-gray-500 text-center px-4">
@@ -272,9 +272,9 @@ export default function LoginScreen() {
 
           {/* Login Error / Invalid Text Banner */}
           {loginError ? (
-            <View className="bg-emerald-50 border border-emerald-300 p-4 rounded-2xl mb-4 flex-row items-center">
-              <Ionicons name="alert-circle" size={18} color="#059669" style={{ marginRight: 8 }} />
-              <Text className="text-emerald-700 text-xs font-bold flex-1">{loginError}</Text>
+            <View className="bg-red-50 border border-red-300 p-4 rounded-2xl mb-4 flex-row items-center">
+              <Ionicons name="alert-circle" size={18} color="#DC2626" style={{ marginRight: 8 }} />
+              <Text className="text-red-700 text-xs font-bold flex-1">{loginError}</Text>
             </View>
           ) : null}
 

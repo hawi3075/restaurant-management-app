@@ -36,6 +36,7 @@ export default function WaiterDashboardScreen({ navigation }) {
   const [readyOrders, setReadyOrders] = useState([]); // Food ready from kitchen
   const [acceptedOrders, setAcceptedOrders] = useState([]); // Orders waiter accepted
   const [pendingPayments, setPendingPayments] = useState([]); // Money collection status
+  const [servedOrders, setServedOrders] = useState([]); // Served since the page opened, so they stay in view
   const [audit, setAudit] = useState(null); // This waiter's money for today
   const [moneyReports, setMoneyReports] = useState({ reports: [], missing: 0, unseen: 0 }); // Shortages from the cashier
   const [seenNotices, setSeenNotices] = useState([]); // Notifications the waiter has opened
@@ -183,8 +184,9 @@ export default function WaiterDashboardScreen({ navigation }) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body)
       });
-      if (!response.ok) throw new Error((await response.json()).message);
-      return true;
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      return data.order || true;
     } catch (error) {
       Alert.alert('Error', error.message || 'Could not update this order');
       return false;
@@ -280,11 +282,12 @@ export default function WaiterDashboardScreen({ navigation }) {
     );
   };
 
-  const acceptReadyOrder = (orderId) => {
-    askFirst(
-      'Did you serve this food to the customer?',
-      () => updateOrder(orderId, 'status', { status: 'Served' })
-    );
+  const serveFood = (order) => {
+    askFirst('Did you serve this food to the customer?', async () => {
+      if (await updateOrder(order._id, 'status', { status: 'Served' })) {
+        setServedOrders(prev => [order, ...prev.filter(o => o._id !== order._id)]);
+      }
+    });
   };
 
   // The customer paid the waiter. This sends the order and amount to the cashier.
@@ -332,6 +335,17 @@ export default function WaiterDashboardScreen({ navigation }) {
       text: 'Please pick up from the kitchen. Tap to see.',
     },
   ].filter(Boolean);
+
+  // Food that was just served keeps its place and shows SERVED. An order that
+  // is no longer waiting for payment was approved by the cashier.
+  const justServed = servedOrders.map(order => ({
+    ...order,
+    status: 'Served',
+    paymentStatus: pendingPayments.find(o => o._id === order._id)?.paymentStatus || 'Approved',
+  }));
+  const isServed = (order) => servedOrders.some(o => o._id === order._id);
+  const readyAndServed = [...readyOrders.filter(o => !isServed(o)), ...justServed]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const cartTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -567,7 +581,7 @@ export default function WaiterDashboardScreen({ navigation }) {
             <Text className="text-sm font-bold text-gray-400 uppercase mb-4 tracking-wider">Order Status</Text>
             
             {/* Combined Order Status Display */}
-            {readyOrders.length === 0 && acceptedOrders.length === 0 && pendingPayments.length === 0 ? (
+            {readyAndServed.length === 0 && acceptedOrders.length === 0 && pendingPayments.length === 0 ? (
               <View className="bg-gray-100 p-8 rounded-2xl items-center">
                 <Ionicons name="checkmark-circle-outline" size={48} color="#9CA3AF" />
                 <Text className="text-base text-gray-500 mt-3">No active orders</Text>
@@ -575,15 +589,15 @@ export default function WaiterDashboardScreen({ navigation }) {
             ) : (
               <>
                 {/* All Orders Combined */}
-                {[...readyOrders, ...acceptedOrders, ...pendingPayments]
+                {[...readyAndServed, ...acceptedOrders, ...pendingPayments]
                   .filter((order, index, self) => 
                     index === self.findIndex(o => o._id === order._id)
                   )
-                  .map((order, idx) => (
-                    <View key={idx} className="bg-white border-2 border-gray-200 rounded-2xl p-5 mb-4 shadow-sm">
+                  .map((order) => (
+                    <View key={order._id} className="bg-white border-2 border-gray-200 rounded-2xl p-5 mb-4 shadow-sm">
                       {/* Table & Order Info */}
                       <View className="flex-row justify-between items-center mb-4">
-                        <View>
+                        <View className="flex-1 pr-2">
                           <Text className="text-xl font-black text-[#1F130D]">
                             {order.serviceType === 'delivery' ? '🛵 Delivery' : `🍽️ Table ${order.tableNumber || order.table?.tableNumber || 'N/A'}`}
                           </Text>
@@ -603,7 +617,7 @@ export default function WaiterDashboardScreen({ navigation }) {
                           <View className="flex-row items-center justify-between">
                             <Text className="text-xs font-bold text-blue-600 uppercase">Food Status</Text>
                             <View className={`px-3 py-1.5 rounded-lg ${
-                              order.status === 'Ready' ? 'bg-green-500' :
+                              order.status === 'Ready' ? (order.pickedUpAt ? 'bg-[#B8520B]' : 'bg-green-500') :
                               order.status === 'Preparing' ? 'bg-yellow-500' :
                               order.status === 'Confirmed' ? 'bg-blue-500' :
                               order.status === 'Served' ? 'bg-purple-500' :
@@ -648,11 +662,11 @@ export default function WaiterDashboardScreen({ navigation }) {
                       {/* Action Button if Food is Ready */}
                       {order.status === 'Ready' && (
                         <TouchableOpacity 
-                          onPress={() => (order.pickedUpAt ? acceptReadyOrder(order._id) : pickUpFood(order))}
+                          onPress={() => (order.pickedUpAt ? serveFood(order) : pickUpFood(order))}
                           className="bg-[#B8520B] py-3.5 rounded-xl mt-4"
                         >
                           <Text className="text-white font-black text-center text-base">
-                            {order.pickedUpAt ? '✓ Mark as Served' : 'Pick Up Food'}
+                            {order.pickedUpAt ? 'Serve to Customer' : 'Pick Up Food'}
                           </Text>
                         </TouchableOpacity>
                       )}

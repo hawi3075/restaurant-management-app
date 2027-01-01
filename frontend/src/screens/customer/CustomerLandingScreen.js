@@ -14,7 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
 import { askFirst } from '../../utils/dialog';
-import SafeBottomBar from '../../components/SafeBottomBar';
+import BottomBar from '../../components/BottomBar';
 
 export default function CustomerLandingScreen({ navigation }) {
   const { user, logout } = useContext(AuthContext);
@@ -569,58 +569,15 @@ export default function CustomerLandingScreen({ navigation }) {
 
         {/* ══ BOTTOM NAV BAR ════════════════════════════════════════════ */}
         {/* Order fixed to match MenuScreen / CartScreen: Home, Orders, Menu, Cart, Profile */}
-        <SafeBottomBar className="absolute bottom-0 left-0 right-0 bg-white border-t border-[#EAE3DE] px-6 pt-2.5 flex-row justify-between items-center shadow-lg">
-          <View className="items-center">
-            <Ionicons name="home" size={18} color="#B8520B" />
-            <Text className="text-[9px] font-bold text-[#B8520B] mt-0.5">Home</Text>
-          </View>
-
-          {user ? (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('OrderHistoryScreen')}
-              className="items-center"
-            >
-              <Ionicons name="receipt-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Orders</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('MenuScreen')}
-            className="items-center"
-          >
-            <Ionicons name="restaurant-outline" size={18} color="#757575" />
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Menu</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={handleGoToCart} className="items-center relative">
-            <Ionicons name="cart-outline" size={18} color="#757575" />
-            {cartCount > 0 && (
-              <View className="absolute -top-1 -right-2 w-3.5 h-3.5 bg-[#B8520B] rounded-full items-center justify-center">
-                <Text className="text-white text-[8px] font-black">{cartCount}</Text>
-              </View>
-            )}
-            <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Cart</Text>
-          </TouchableOpacity>
-
-          {user ? (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('CustomerProfileScreen')}
-              className="items-center"
-            >
-              <Ionicons name="person-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Profile</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-              className="items-center"
-            >
-              <Ionicons name="log-in-outline" size={18} color="#757575" />
-              <Text className="text-[9px] font-semibold text-gray-500 mt-0.5">Sign In</Text>
-            </TouchableOpacity>
-          )}
-        </SafeBottomBar>
+        <BottomBar items={[
+          { label: 'Home', icon: 'home', active: true, onPress: () => navigation.navigate('CustomerLanding') },
+          user && { label: 'Orders', icon: 'receipt', onPress: () => navigation.navigate('OrderHistoryScreen') },
+          { label: 'Menu', icon: 'restaurant', onPress: () => navigation.navigate('MenuScreen') },
+          { label: 'Cart', icon: 'cart', badge: cartCount, onPress: handleGoToCart },
+          user
+            ? { label: 'Profile', icon: 'person', onPress: () => navigation.navigate('CustomerProfileScreen') }
+            : { label: 'Sign In', icon: 'log-in', onPress: () => navigation.navigate('Login') },
+        ]} />
       </View>
     </View>
   );

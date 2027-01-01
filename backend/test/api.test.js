@@ -246,6 +246,16 @@ test('the full order: customer, waiter, chef, waiter, cashier', async () => {
   assert.deepEqual([receipt.amount, receipt.cashierName, receipt.waiterName], [300, 'cashier', 'waiter']);
 });
 
+test('capital letters in an email do not stop a sign-in', async () => {
+  const password = await bcrypt.hash('Secret123!', 4);
+  await User.create({ name: 'Capital', email: 'Ayni@Lhem.test', password, role: 'manager' });
+  for (const email of ['ayni@lhem.test', 'AYNI@LHEM.TEST', 'Ayni@Lhem.test']) assert.equal((await login(email, 'Secret123!')).status, 200);
+  assert.equal((await login('ayni@lhem.test', 'secret123!')).status, 400);
+  assert.equal((await login('ayni.lhem@test', 'Secret123!')).status, 400);
+  const signup = await call('POST', '/api/auth/register', { body: { name: 'X', email: 'ayni@lhem.test', password: 'Secret123!' } });
+  assert.ok(signup.status >= 400);
+});
+
 test('the kitchen sees which waiter picked up the food', async () => {
   const { _id: id } = (await order('waiter')).data.order;
   const pickUp = (as) => call('PUT', `/api/orders/${id}/pick-up`, { as });

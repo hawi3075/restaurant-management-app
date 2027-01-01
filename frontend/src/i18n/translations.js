@@ -375,7 +375,7 @@ export default [
   ['⏳ PENDING', '⏳ በመጠበቅ ላይ', '⏳ EEGAA JIRA'],
   ['✓ APPROVED', '✓ ጸድቋል', '✓ HAYYAMAMEERA'],
   ['Pick Up Food', 'ምግቡን ውሰድ', 'Nyaata fudhu'],
-  ['✓ Mark as Served', '✓ ቀርቧል በል', '✓ Dhiyaateera jedhi'],
+  ['Serve to Customer', 'ለደንበኛው አቅርብ', 'Maamilaaf dhiyeessi'],
   ["Today's Audit", 'የዛሬ ሂሳብ', "Herrega har'aa"],
   ['Money collected', 'የተሰበሰበ ገንዘብ', 'Maallaqa funaaname'],
   ['Confirmed by cashier', 'በገንዘብ ተቀባይ የተረጋገጠ', 'Kan kaasheerri mirkaneesse'],

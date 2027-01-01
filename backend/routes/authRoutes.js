@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const User = require('../models/User');
 const sendEmail = require('../utils/sendEmail');
 const { requireAuth, signToken, normalizeRole } = require('../middleware/auth');
-const { publicUser, validEmail, getProfile, updateProfile } = require('../utils/profile');
+const { publicUser, emailTaken, findByEmail, validEmail, getProfile, updateProfile } = require('../utils/profile');
 
 const MIN_PASSWORD_LENGTH = 6;
 const GOOGLE_CLIENT_IDS = (process.env.GOOGLE_CLIENT_ID
@@ -41,7 +41,7 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ message: 'Please provide email and password.' });
   }
 
-  const user = await User.findOne({ email });
+  const user = await findByEmail(email);
   if (!user || !(await bcrypt.compare(password, user.password))) {
     return res.status(400).json({ message: 'Invalid email or password.' });
   }
@@ -64,7 +64,7 @@ const handleRegister = async (req, res) => {
   if (weakPassword(password)) {
     return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` });
   }
-  if (await User.exists({ email })) {
+  if (await emailTaken(email)) {
     return res.status(400).json({ message: 'This user already exists.' });
   }
 
@@ -96,7 +96,7 @@ router.post('/google', async (req, res) => {
   const google = await verifyGoogleToken(accessToken);
   if (!google) return res.status(401).json({ message: 'Google sign-in could not be verified.' });
 
-  let user = await User.findOne({ email: google.email });
+  let user = await findByEmail(google.email);
   if (!user) {
     user = await User.create({
       name: text(req.body.name) || 'Google User',
@@ -115,7 +115,7 @@ router.post('/forgot-password', async (req, res) => {
 
   // Same answer whether or not the account exists, so emails can't be probed.
   const done = () => res.json({ message: 'If that email has an account, reset instructions have been sent.' });
-  const user = await User.findOne({ email }).select('+resetPasswordToken +resetPasswordExpires');
+  const user = await findByEmail(email, '+resetPasswordToken +resetPasswordExpires');
   if (!user) return done();
 
   const token = crypto.randomBytes(32).toString('hex');
