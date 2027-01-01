@@ -1,17 +1,12 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useContext } from 'react';
 import { View, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
 import { Modal, useHeaderSpace } from '../../components/PhoneFrame';
 import { Text, TextInput } from '../../i18n';
 import LanguageButton from '../../components/LanguageButton';
 import { Ionicons } from '@expo/vector-icons';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContext } from '../../context/AuthContext';
 import { BACKEND_URL } from '../../api/backend';
 import AuthTabs from '../../components/AuthTabs';
-
-WebBrowser.maybeCompleteAuthSession();
 
 export default function SignupScreen({ navigation }) {
   const headerSpace = useHeaderSpace(24);
@@ -32,78 +27,6 @@ export default function SignupScreen({ navigation }) {
   // States for toggling password visibility
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
-    androidClientId: '801403267793-ktbmci8hevllseach2e5jn101dgpf4mc.apps.googleusercontent.com',
-    useProxy: true,
-  });
-
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const { authentication } = response;
-      if (authentication?.accessToken) {
-        handleGoogleBackendAuth(authentication.accessToken);
-      }
-    }
-  }, [response]);
-
-  const handleGoogleBackendAuth = async (token) => {
-    try {
-      setLoading(true);
-      const userInfoResponse = await fetch('https://www.googleapis.com/userinfo/v2/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const googleUser = await userInfoResponse.json();
-
-      const res = await fetch(`${BACKEND_URL}/api/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accessToken: token,
-          name: googleUser.name,
-        }),
-      });
-
-      let data;
-      try {
-        data = await res.json();
-      } catch (e) {
-        data = { message: 'Server error or invalid response format.' };
-      }
-      
-      if (!res.ok) {
-        setIsSuccess(false);
-        setModalMessage(data.message || 'Google authentication failed');
-        setModalVisible(true);
-        return;
-      }
-
-      if (data.token && data.user) {
-        const routeToRole = {
-          ManagerDashboard: 'manager',
-          KitchenDashboard: 'kitchen',
-          WaiterDashboard: 'waiter',
-          DriverDashboard: 'driver',
-          CustomerLanding: 'customer'
-        };
-        const inferredRole = (data.user && data.user.role) ? data.user.role : (routeToRole[data.navigateTo] || 'customer');
-        const userWithRole = Object.assign({}, data.user, { role: inferredRole });
-        await login(data.token, userWithRole);
-      }
-
-      setModalVisible(false);
-      setLoading(false);
-      return;
-
-    } catch (error) {
-      setIsSuccess(false);
-      setModalMessage('Network error or server is offline.');
-      setModalVisible(true);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSignup = async () => {
     if (!name.trim() || !email.trim() || !phone.trim() || !password || !confirmPassword) {
@@ -293,23 +216,6 @@ export default function SignupScreen({ navigation }) {
               {loading ? 'Creating Account...' : 'Sign Up'}
             </Text>
           </TouchableOpacity>
-
-          <View className="flex-row items-center my-4">
-            <View className="flex-1 h-[1px] bg-[#EAE3DE]" />
-            <Text className="mx-3 text-[10px] text-gray-400 font-semibold">Or continue with</Text>
-            <View className="flex-1 h-[1px] bg-[#EAE3DE]" />
-          </View>
-
-          <View className="mb-3">
-            <TouchableOpacity
-              disabled={!request || loading}
-              onPress={() => promptAsync()}
-              className="w-full bg-white py-2 rounded-xl border-2 border-slate-200 flex-row items-center justify-center space-x-2 shadow-sm active:scale-95"
-            >
-              <Ionicons name="logo-google" size={15} color="#EA4335" />
-              <Text className="text-[11px] font-black text-slate-700">Continue with Google</Text>
-            </TouchableOpacity>
-          </View>
 
           </View>
         </ScrollView>
