@@ -75,7 +75,7 @@ function Login() {
   return <main className="login-shell">
     <section className="login-brand">
       <img className="brand-logo login-logo" src="/logo.png" alt="Lhem" />
-      <p>LEHEM CAFFE AND RESTAURANT</p>
+      <p>LHEM CAFFE AND RESTAURANT</p>
       <h1>Administration</h1>
       <span>Operations, service, and management in one workspace.</span>
     </section>
@@ -95,7 +95,7 @@ function Login() {
 function Modal({ open, title, subtitle, onClose, children, size = '' }) {
   if (!open) return null;
   return <div className="modal-backdrop" role="dialog" aria-modal="true" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <div className={`modal ${size}`}><div className="modal-heading"><div><p className="eyebrow">LEHEM ADMINISTRATION</p><h2>{title}</h2>{subtitle && <span>{subtitle}</span>}</div><button onClick={onClose} aria-label="Close"><X size={18} /></button></div>{children}</div>
+    <div className={`modal ${size}`}><div className="modal-heading"><div><p className="eyebrow">LHEM ADMINISTRATION</p><h2>{title}</h2>{subtitle && <span>{subtitle}</span>}</div><button onClick={onClose} aria-label="Close"><X size={18} /></button></div>{children}</div>
   </div>;
 }
 
@@ -432,7 +432,7 @@ function RevenuePage() {
 // --- TABLES: every table has its own QR code, which opens the website and calls a waiter ---
 const CUSTOMER_SITE = import.meta.env.VITE_CUSTOMER_URL || '';
 
-// "lehem.com/menu" becomes "https://lehem.com". Returns '' when it is not a web address.
+// "lhem.com/menu" becomes "https://lhem.com". Returns '' when it is not a web address.
 const siteAddress = value => {
   const typed = value.trim();
   if (!typed) return '';
@@ -499,7 +499,7 @@ function TablesPage() {
       </article>)}</div> : <div className="empty">No tables yet. Press "Add tables" to start.</div>}
     </div>
     {printing && <div className="qr-print">{printing.map(table => <section key={table._id}>
-      <img src="/logo.png" alt="" /><strong>Lehem Caffe and Restaurant</strong><strong>ልሄም ካፈና ሬስቶራንት</strong>
+      <img src="/logo.png" alt="" /><strong>Lhem Caffe and Restaurant</strong><strong>ልሄም ካፈና ሬስቶራንት</strong>
       <TableCode site={site} table={table} size={230} />
       <h2>Table {table.tableNumber}</h2>
       <p>Scan to call the waiter</p><p>አስተናጋጁን ለመጥራት ስካን ያድርጉ</p><p>Keessummeessaa waamuuf iskaan godhaa</p>
